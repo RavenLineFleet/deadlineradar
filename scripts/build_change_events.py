@@ -646,7 +646,7 @@ def withheld_queue(today: date) -> list[dict]:
 _META_HAND_EDITABLE_KEYS = ("purpose", "separable", "status_derivation", "reverification_rule", "generated_from")
 
 
-def _report_pending_clobber(new_events: list[dict], new_meta: dict) -> None:
+def _report_pending_clobber(new_events: list[dict], new_meta: dict) -> set[str]:
     """AuditLab REGEN-2 addendum (2026-08-27): this generator is write-only
     -- it never reads its own prior output, so any hand-correction made
     directly in data/reg_change_events.json (rather than upstream in
@@ -666,16 +666,25 @@ def _report_pending_clobber(new_events: list[dict], new_meta: dict) -> None:
     Also diffs the hand-editable _meta prose keys (REGEN-9) -- the first
     version of this guard only compared events and reported "clean" while
     about to destroy a hand-edited _meta field, which is worse than no
-    check at all."""
+    check at all.
+
+    SRC-312 (AuditLab 2026-11-28): this used to print and return None, so a
+    dirty diff could not stop the write -- the 2026-11-28 dry run would have
+    reverted 10 shipped records (SRC-181's Virginia caveat among them) and
+    rolled 5 verified_dates backward with exit 0. It now returns the set of
+    drifted keys (event ids, plus "_meta.<key>"), and main() refuses to write
+    unless every one is named in --accept-clobber. A verified_date moving
+    BACKWARD is called out on its own line: that is never a re-verification."""
     if not OUT.is_file():
-        return
+        return set()
     try:
         old_doc = json.loads(OUT.read_text(encoding="utf-8"))
         old_events = {e["event_id"]: e for e in old_doc.get("events", [])}
         old_meta = old_doc.get("_meta", {})
     except (OSError, json.JSONDecodeError, KeyError):
-        print("  (pending-clobber check skipped -- existing data/reg_change_events.json unreadable)")
-        return
+        print("  pending-clobber check FAILED -- existing data/reg_change_events.json unreadable; "
+              "refusing to overwrite what cannot be diffed")
+        return {"<unreadable>"}
     new_by_id = {e["event_id"]: e for e in new_events}
     removed = sorted(set(old_events) - set(new_by_id))
     added = sorted(set(new_by_id) - set(old_events))
@@ -690,7 +699,7 @@ def _report_pending_clobber(new_events: list[dict], new_meta: dict) -> None:
     )
     if not removed and not added and not changed and not meta_changed:
         print("  pending-clobber check: clean -- this run matches what's already on disk, no hand-edit at risk.")
-        return
+        return set()
     print("  pending-clobber check: this run WOULD CHANGE the committed file --")
     if removed:
         print(f"    would REMOVE {len(removed)} event(s): {', '.join(removed)}")
@@ -698,11 +707,30 @@ def _report_pending_clobber(new_events: list[dict], new_meta: dict) -> None:
         print(f"    would ADD {len(added)} event(s): {', '.join(added)}")
     for event_id, fields in changed:
         print(f"    would change {event_id}: {', '.join(fields)}")
+        old_vd = old_events[event_id].get("verified_date")
+        new_vd = new_by_id[event_id].get("verified_date")
+        if old_vd and new_vd and str(new_vd) < str(old_vd):
+            print(f"      ^ verified_date would roll BACKWARD {old_vd} -> {new_vd}")
+        elif old_vd and not new_vd:
+            print(f"      ^ verified_date would be DROPPED (was {old_vd})")
     for key in meta_changed:
         print(f"    would change _meta.{key}")
     print("  If any of the above is a hand-correction made directly in data/reg_change_events.json "
           "(not upstream in mobility_rules.json or a DiffLab event file), it will be lost -- move the "
           "fix upstream before re-running, or confirm the change is intentional.")
+    return set(removed) | set(added) | {e for e, _ in changed} | {f"_meta.{k}" for k in meta_changed}
+
+
+def _parse_accept_clobber(argv: list[str]) -> set[str]:
+    """--accept-clobber=<id>[,<id>...] (repeatable). No wildcard on purpose:
+    each drifted record has to be looked at and named to be overwritten."""
+    accepted: set[str] = set()
+    for arg in argv:
+        if arg.startswith("--accept-clobber="):
+            accepted |= {x.strip() for x in arg.split("=", 1)[1].split(",") if x.strip()}
+        elif arg == "--accept-clobber":
+            raise SystemExit("--accept-clobber needs =<event_id>[,<event_id>...]; there is no accept-all")
+    return accepted
 
 
 def _selftest_rc17_no_conflict_without_authored_field() -> None:
@@ -970,7 +998,14 @@ def main() -> int:
         "live_monitoring_count": len(difflab_live),
     }
 
-    _report_pending_clobber(events, meta)
+    drifted = _report_pending_clobber(events, meta)
+    unaccepted = sorted(drifted - _parse_accept_clobber(sys.argv[1:]))
+    if unaccepted:
+        print(f"\nREFUSING TO WRITE (SRC-312): {len(unaccepted)} drifted key(s) not accepted: "
+              f"{', '.join(unaccepted)}", file=sys.stderr)
+        print("  Move the hand-correction upstream (producer event_*.json / mobility_rules.json), or re-run "
+              "with --accept-clobber=<id>[,<id>...] naming each one you have checked.", file=sys.stderr)
+        return 2
 
     OUT.write_text(json.dumps({
         "_meta": meta,
