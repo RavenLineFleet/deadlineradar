@@ -3951,10 +3951,10 @@ TRUST_MICROCOPY = (
 # Real, accurate facts about the reminder feature -- fills the remind-panel's copy column with
 # genuine information rather than empty space, per Devin's "there's a lot of dead space" note
 # (2026-07-17). The 60/30/14/7/3/1 schedule matches worker/src/index.ts's actual cron behavior.
-_REMIND_LIST_HTML = """<ul class="remind-list">
-  <li><span class="tick">&#10003;</span> Reminders at 60, 30, 14, 7, 3, and 1 day before your deadline</li>
-  <li><span class="tick">&#10003;</span> Works whether your date is computed automatically or the rule needs your own license details</li>
-  <li><span class="tick">&#10003;</span> One-click unsubscribe, no account or login required</li>
+_REMIND_LIST_HTML = """<ul class="remind-list" role="list">
+  <li><span class="tick" aria-hidden="true">&#10003;</span> Reminders at 60, 30, 14, 7, 3, and 1 day before your deadline</li>
+  <li><span class="tick" aria-hidden="true">&#10003;</span> Works whether your date is computed automatically or the rule needs your own license details</li>
+  <li><span class="tick" aria-hidden="true">&#10003;</span> One-click unsubscribe, no account or login required</li>
 </ul>"""
 
 _MONTH_OPTIONS = "\n".join(
@@ -10202,7 +10202,7 @@ def _pricing_tier_card_html(t: dict, lang: str = "en") -> str:
 # inventing a fake per-tier difference. Mirrors _pricing_feature_table_rows_html()'s own
 # paid-only rows above, just compacted.
 def _paid_tier_includes_html(lang: str = "en") -> str:
-    return f"""<ul class="pricing-includes">
+    return f"""<ul class="pricing-includes" role="list">
       <li>{_t("pricing.includes_coverage_overview", lang)}</li>
       <li>{_t("pricing.includes_admin_digest", lang)}</li>
       <li>{_t("pricing.includes_map", lang)}</li>
@@ -10963,7 +10963,7 @@ def build_changelog_page() -> str:
 not every commit, but every change that could affect what a visitor sees. See
 <a href="/methodology/">how we verify every deadline</a> for the full sourcing standard behind it.</p>
 
-<ul class="cl-list">
+<ul class="cl-list" role="list">
 {entries_html}
 </ul>
 
@@ -13191,7 +13191,7 @@ _MY_DASHBOARD_JS_HTML = """<script>
   function drCpeEntriesHtml(lic) {
     var entries = drCpeEntries.filter(function (e) { return e.subscriber_id === lic.id; });
     if (!entries.length) return '<p class="dr-my-cpe-empty">No hours logged yet.</p>';
-    return '<ul class="dr-my-cpe-entries">' + entries.map(function (e) {
+    return '<ul class="dr-my-cpe-entries" role="list">' + entries.map(function (e) {
       return '<li>' + drEsc(e.entry_date) + ' &mdash; ' + e.hours + 'h' +
         (e.category !== 'general' ? ' (' + drEsc(e.category) + ')' : '') +
         (e.description ? ': ' + drEsc(e.description) : '') + '</li>';
@@ -13925,7 +13925,7 @@ def build_my_page(cpe_hours_by_slug: dict[str, dict]) -> str:
 
   <div id="dr-my-staleness-banner" class="callout" style="border-left-color:#b8860b;" role="status" hidden></div>
 
-  <ul class="dr-my-list" id="dr-my-list"><li class="dr-my-loading">Loading&hellip;</li></ul>
+  <ul class="dr-my-list" id="dr-my-list" role="list"><li class="dr-my-loading">Loading&hellip;</li></ul>
 
   <div class="dr-my-empty" id="dr-my-empty" hidden>
     <p><b>Nothing tracked yet.</b> Pick your state and we'll email you before your license renewal
@@ -15342,7 +15342,7 @@ function drDonutSvg(counts, total, order, colors, labels) {
     '<div style="width:58px;height:58px;border-radius:50%;flex:none;display:flex;align-items:center;' +
     'justify-content:center;background:conic-gradient(' + segments.join(', ') + ');" aria-hidden="true">' +
     '<div style="width:30px;height:30px;border-radius:50%;background:var(--card-bg);"></div></div>' +
-    '<ul class="dr-donut-legend">' + legend + '</ul></div>';
+    '<ul class="dr-donut-legend" role="list">' + legend + '</ul></div>';
 }
 
 function drRenderStats() {
@@ -17824,7 +17824,7 @@ function drRenderReport() {
 
   var summaryHtml = '<p class="dr-report-generated">Generated for <strong>' + drEscapeHtml(firmName) +
     '</strong> on ' + drEscapeHtml(generatedOn) + '.</p>' +
-    '<ul class="dr-report-summary">' +
+    '<ul class="dr-report-summary" role="list">' +
     '<li><strong>' + total + '</strong> staff tracked</li>' +
     '<li><strong>' + atRisk + '</strong> due within 30 days or unresolved</li>' +
     '<li><strong>' + cpeBehind + '</strong> of ' + cpeTracked + ' behind on CPE hours</li>' +
@@ -19055,7 +19055,7 @@ function drRender2faBackupCodes(codes) {
     '<p class="dr-2fa-status-line">Two-factor authentication is enabled.</p>' +
     '<div class="dr-2fa-warn">Save these backup codes somewhere safe now. Each one works once, if ' +
     'you lose access to your authenticator app. They will not be shown again.</div>' +
-    '<ul class="dr-2fa-backup-codes">' +
+    '<ul class="dr-2fa-backup-codes" role="list">' +
     codes.map(function(c) { return '<li>' + drEscapeHtml(c) + '</li>'; }).join('') +
     '</ul>' +
     '<button type="button" id="dr-2fa-backup-done">I have saved these</button>';
@@ -22064,11 +22064,11 @@ def _dashboard_sidebar_html(active: str, tabs_live_here: bool) -> str:
     <ul class="dr-nav"{_tablist_attrs}>
       {_before_nav_items}
     </ul>
-    <ul class="dr-nav">
+    <ul class="dr-nav" role="list">
       {_mobility_nav_item}
       {sidebar_nav_soon_items}
     </ul>
-    <ul class="dr-nav">
+    <ul class="dr-nav" role="list">
       {_after_nav_items}
     </ul>
     <div class="dr-sidebar-foot">
@@ -23591,7 +23591,7 @@ def build_firm_dashboard_page(
         </span>
         <button type="button" class="dr-onboarding-dismiss" id="dr-onboarding-dismiss-btn" aria-label="Dismiss checklist">&times;</button>
       </div>
-      <ul>
+      <ul role="list">
         <li id="dr-onboarding-step-staff" class="dr-onboarding-step">Add your first staff member</li>
         <li id="dr-onboarding-step-calendar" class="dr-onboarding-step"><a href="#" data-view="calendar">Look at your Calendar</a></li>
         <li id="dr-onboarding-step-map" class="dr-onboarding-step"><a href="#" data-view="map">Check the Map</a></li>
@@ -23655,7 +23655,7 @@ def build_firm_dashboard_page(
       </div>
       <div class="dr-panel">
         <h2>Recent activity</h2>
-        <ul class="dr-activity-list" id="dr-activity-list">
+        <ul class="dr-activity-list" id="dr-activity-list" role="list">
           <li class="dr-visually-hidden">Loading&hellip;</li>
           <li aria-hidden="true"><div class="dr-skeleton-line"></div><div class="dr-skeleton-line"></div><div class="dr-skeleton-line"></div></li>
         </ul>
