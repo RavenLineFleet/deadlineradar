@@ -22056,8 +22056,8 @@ def _dashboard_sidebar_html(active: str, tabs_live_here: bool) -> str:
     # tablist despite living in a later, non-tablist <ul> in the DOM.
     _tab_ids_in_order = " ".join(f"dr-tab-{v}" for v, _l in _NAV_ORDER if v != "mobility")
     _tablist_attrs = (
-        f' role="tablist" aria-orientation="vertical" aria-label="Dashboard views" aria-owns="{_tab_ids_in_order}"' if tabs_live_here else ""
-    )
+        f' role="tablist" aria-orientation="vertical" aria-label="Dashboard views" aria-owns="{_tab_ids_in_order}"' if tabs_live_here else ' role="list"'
+    )  # A11Y-45 residual (AuditLab 223802Z): non-tab pages need role="list" here too
     return f"""<aside class="dr-sidebar">
     {firm_name_html}
     {notification_bell_html}
