@@ -348,7 +348,7 @@
       "kind": "source_conflict",
       "effective_date": null,
       "status": "SOURCE_CONFLICT",
-      "needs_reverification": false,
+      "needs_reverification": true,
       "conflict_summary": "Guam's codified statute (22 GCA § 35122(a)) grants the practice privilege automatically — no notice, no other submission, and no license are required — and the statute is silent on fees. But the Board's own rules, which the statute conditions the privilege on complying with (§ 35122(a)(3)(B)), impose an ongoing $175 annual renewal fee for the same privilege (25 GAR § 2103(d)(2)(B)(iv)), with no fee authorized anywhere in § 35122 itself. The statute and the rule were both touched by the same act, P.L. 33-193 (2016)."
     },
     {
@@ -386,7 +386,7 @@
       "kind": "source_conflict",
       "effective_date": null,
       "status": "SOURCE_CONFLICT",
-      "needs_reverification": false,
+      "needs_reverification": true,
       "conflict_summary": "Michigan's CURRENT LARA 'CPA Firms' page (live in the Board's own navigation) still states a firm needs a Michigan license if it performs certain engagements for a client whose home office is in Michigan — the pre-2018 rule. The current statute, MCL 339.728(1), removed that home-office trigger; a license is required only when the firm itself establishes or maintains a Michigan office."
     },
     {
@@ -404,7 +404,7 @@
       "kind": "source_conflict",
       "effective_date": null,
       "status": "SOURCE_CONFLICT",
-      "needs_reverification": false,
+      "needs_reverification": true,
       "conflict_summary": "NMI's own administrative rule (NMIAC § 1-10-801) repeatedly cites a 'substantial equivalency' standard under 'section 6 of the Act [4 CMC § 3422]' as the basis for a discretionary practice privilege, but the codified § 3422 (Issuance and Renewal of Certificates) contains no such standard — it covers reciprocal certificate issuance, not a mobility/equivalency test."
     },
     {
@@ -432,7 +432,7 @@
       "kind": "source_conflict",
       "effective_date": null,
       "status": "SOURCE_CONFLICT",
-      "needs_reverification": false,
+      "needs_reverification": true,
       "conflict_summary": "Oregon's compiled rule (OAR 801-010-0345(3)) requires out-of-state firm registration for a broader set of attest engagements (including SSARS reviews) than the statute (ORS 673.160) actually triggers, and the Board's own peer-review guidance page follows the narrower statutory reading rather than its own compiled rule."
     },
     {
