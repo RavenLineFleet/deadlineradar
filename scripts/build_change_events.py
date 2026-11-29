@@ -700,7 +700,36 @@ def _describe_field_delta(old, new) -> list[str]:
     lost = [] if re.fullmatch(r"\d{4}-\d{2}-\d{2}", old) else _drop_tokens(old, new)
     if lost:
         out.append(f"      ^ DROPS {len(lost)} date/citation/caveat token(s): " + " | ".join(lost))
+    # GUARD-71 (AuditLab 2026-11-29): SRC-317 Missouri GREW +95 ch while its
+    # rewrite deleted a statutory eligibility clause ("whose principal place of
+    # business, domicile, or residency is not in Missouri ... in good standing").
+    # No length test or token whitelist can see that, so for long fields print
+    # the old text that is going away, whatever the sign of the length change.
+    if len(old) > _SHORT_FIELD_CHARS or len(new) > _SHORT_FIELD_CHARS:
+        removed = _removed_runs(old, new)
+        if removed:
+            out.append(f"      ^ REMOVES {len(removed)} run(s) of the old text -- read each before accepting:")
+            for run in removed[:_REMOVED_RUNS_MAX]:
+                out.append(f"          - {run if len(run) <= 200 else run[:197] + '...'}")
+            if len(removed) > _REMOVED_RUNS_MAX:
+                out.append(f"          (+{len(removed) - _REMOVED_RUNS_MAX} more)")
     return out
+
+
+_REMOVED_RUNS_MAX = 8
+
+
+def _removed_runs(old: str, new: str) -> list[str]:
+    """Word runs present in old and replaced/deleted in new (difflib on words).
+    Vocabulary-free on purpose: GUARD-71's point is that the token whitelist
+    cannot know which words are load-bearing."""
+    import difflib
+    a, b = old.split(), new.split()
+    runs = []
+    for tag, i1, i2, _j1, _j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+        if tag in ("replace", "delete"):
+            runs.append(" ".join(a[i1:i2]))
+    return runs
 
 
 def _report_pending_clobber(new_events: list[dict], new_meta: dict) -> set[str]:
@@ -782,6 +811,16 @@ def _report_pending_clobber(new_events: list[dict], new_meta: dict) -> set[str]:
           "(not upstream in mobility_rules.json or a DiffLab event file), it will be lost -- move the "
           "fix upstream before re-running, or confirm the change is intentional.")
     return set(removed) | set(added) | {e for e, _ in changed} | {f"_meta.{k}" for k in meta_changed}
+
+
+def _parse_id_flag(argv: list[str], flag: str) -> set[str]:
+    ids: set[str] = set()
+    for arg in argv:
+        if arg.startswith(flag + "="):
+            ids |= {x.strip() for x in arg.split("=", 1)[1].split(",") if x.strip()}
+        elif arg == flag:
+            raise SystemExit(f"{flag} needs =<event_id>[,<event_id>...]")
+    return ids
 
 
 def _parse_accept_clobber(argv: list[str]) -> set[str]:
@@ -1022,6 +1061,20 @@ def _selftest_guard70_field_delta() -> None:
     assert len(vd) == 2, vd
     # A no-loss rewrite must not raise a DROPS line (negative control).
     assert not any("DROPS" in l for l in _describe_field_delta("Effective August 1, 2026.", "Took effect August 1, 2026.")), "neg ctrl"
+    # GUARD-71 / SRC-317 Missouri: field GROWS, loses an eligibility clause no
+    # token regex knows. The removed words must be printed.
+    pad = " The board may by rule set further conditions on practice." * 6
+    mo = _describe_field_delta(
+        "An individual whose principal place of business, domicile, or residency is not in Missouri and who "
+        "holds a valid, unrestricted CPA license in good standing from any state may practice." + pad,
+        "An individual with a valid, unrestricted CPA license from any state may practice." + pad
+        + " Individuals and firms consent to Missouri board jurisdiction and to administrative notice.")
+    assert not any("SHRINKS" in l or "DROPS" in l for l in mo), mo   # the GUARD-71 blind spot, still blind
+    assert any("REMOVES" in l for l in mo), mo
+    assert any("domicile, or residency is not in Missouri" in l for l in mo), mo
+    assert any("good standing" in l for l in mo), mo
+    # Pure append must not print REMOVES (negative control).
+    assert not any("REMOVES" in l for l in _describe_field_delta(pad, pad + " Added sentence.")), "append neg ctrl"
 
 
 def main() -> int:
@@ -1091,6 +1144,22 @@ def main() -> int:
         "source_conflicts_published": len(conflicts),
         "live_monitoring_count": len(difflab_live),
     }
+
+    # SRC-317 (2026-11-29): --hold=<id> keeps the committed copy of one event
+    # verbatim so the rest of a producer batch can sync while that record's
+    # upstream fix is pending. A held id absent from the committed file is an
+    # error, not a silent no-op.
+    held_ids = _parse_id_flag(sys.argv[1:], "--hold")
+    if held_ids:
+        committed = {e["event_id"]: e for e in json.loads(OUT.read_text(encoding="utf-8")).get("events", [])}
+        missing = sorted(held_ids - set(committed))
+        if missing:
+            raise SystemExit(f"--hold names id(s) not in the committed file: {', '.join(missing)}")
+        events = [committed[e["event_id"]] if e["event_id"] in held_ids else e for e in events]
+        for h in sorted(held_ids - {e["event_id"] for e in events}):
+            events.append(committed[h])
+        events.sort(key=lambda e: (e.get("effective_date") or "9999-99-99", e["jurisdiction_slug"]))
+        print(f"  HELD at committed copy (producer version ignored): {', '.join(sorted(held_ids))}")
 
     drifted = _report_pending_clobber(events, meta)
     unaccepted = sorted(drifted - _parse_accept_clobber(sys.argv[1:]))

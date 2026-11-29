@@ -2,7 +2,7 @@
   "_meta": {
     "purpose": "Jurisdictions NOT published to the changes feed, and why. A WORK QUEUE.",
     "policy": "Orchestrator 2026-08-02: withhold rather than guess a charter status; 40 well-labelled items beat 55 with some mislabelled. Tracked here so held-back items get resolved rather than silently forgotten.",
-    "as_of": "2026-10-16"
+    "as_of": "2026-11-29"
   },
   "withheld": [
     {
@@ -11,7 +11,7 @@
       "status": "UNDETERMINED",
       "reason": "rule_changes_on=2026-10-01 is in the past and last_changed_on is absent -- ambiguous under the 2026-08-02 schema split; may be a consummated change or a stale forward value",
       "has_citation_url": true,
-      "confidence": "dual_source",
+      "confidence": "single_source",
       "next_action": "awaiting the corrected forward-only rule_changes_on / last_changed_on split for this record"
     },
     {
@@ -72,7 +72,7 @@
       "jurisdiction_slug": "dc",
       "jurisdiction": "District of Columbia",
       "status": "UNDETERMINED",
-      "reason": "rule_changes_on=2026-08-10 is in the past and last_changed_on is absent -- ambiguous under the 2026-08-02 schema split; may be a consummated change or a stale forward value",
+      "reason": "rule_changes_on=2026-09-25 is in the past and last_changed_on is absent -- ambiguous under the 2026-08-02 schema split; may be a consummated change or a stale forward value",
       "has_citation_url": true,
       "confidence": "single_source",
       "next_action": "awaiting the corrected forward-only rule_changes_on / last_changed_on split for this record"
@@ -288,10 +288,10 @@
       "jurisdiction_slug": "new-york",
       "jurisdiction": "New York",
       "status": "UNDETERMINED",
-      "reason": "rule_in_flux with a determinable date (2026-11-21) but no explicit `status` field in mobility_rules.json -- withheld rather than defaulting to ENACTED with no basis",
+      "reason": "rule_changes_on=2026-11-21 is in the past and last_changed_on is absent -- ambiguous under the 2026-08-02 schema split; may be a consummated change or a stale forward value",
       "has_citation_url": true,
       "confidence": "dual_source",
-      "next_action": "needs an explicit status field (ENACTED / ADOPTED RULE / PROPOSED / DIED) added to this record in worker/src/mobility_rules.json, sourced the same way DiffLab's regwatch events are"
+      "next_action": "awaiting the corrected forward-only rule_changes_on / last_changed_on split for this record"
     },
     {
       "jurisdiction_slug": "north-carolina",
@@ -324,7 +324,7 @@
       "jurisdiction_slug": "oklahoma",
       "jurisdiction": "Oklahoma",
       "status": "UNDETERMINED",
-      "reason": "rule_in_flux with a determinable date (2026-11-01) but no explicit `status` field in mobility_rules.json -- withheld rather than defaulting to ENACTED with no basis",
+      "reason": "rule_in_flux with a determinable date (2026-09-15) but no explicit `status` field in mobility_rules.json -- withheld rather than defaulting to ENACTED with no basis",
       "has_citation_url": true,
       "confidence": "dual_source",
       "next_action": "needs an explicit status field (ENACTED / ADOPTED RULE / PROPOSED / DIED) added to this record in worker/src/mobility_rules.json, sourced the same way DiffLab's regwatch events are"
