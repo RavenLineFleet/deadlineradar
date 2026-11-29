@@ -67,6 +67,7 @@ from __future__ import annotations
 import json
 import os
 import pathlib
+import re
 import sys
 from datetime import date, timedelta
 
@@ -646,6 +647,62 @@ def withheld_queue(today: date) -> list[dict]:
 _META_HAND_EDITABLE_KEYS = ("purpose", "separable", "status_derivation", "reverification_rule", "generated_from")
 
 
+# GUARD-70 (AuditLab 2026-11-29): the gate used to print drifted field NAMES
+# only, so a -68% prose rewrite (SRC-315 Oklahoma) and a typo fix looked the
+# same, and a +75 ch rewrite that dropped a rule number (SRC-315 Alabama 26ea)
+# was invisible to any length check. These tokens are what the page's honesty
+# rests on: dates, bill/rule citations, and pending-status caveats. Caveats
+# are matched case-SENSITIVELY on purpose -- AuditLab's case-folded arm read
+# "re-confirmed current" as a surviving "Confirm" caveat (a false pass).
+_DROP_TOKEN_RES = (
+    re.compile(r"\b(?:January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, \d{4}\b"),
+    re.compile(r"\b\d{4}-\d{2}-\d{2}\b"),
+    re.compile(r"\b\d+-[A-Z]+-\d+-\.\d+\b"),                       # Alabama 30-X-3-.04
+    re.compile(r"\b(?:OAC|CMR|NAC|WAC|IAC|AAC|CCR|COMAR|DCMR|DCR) [\d:.\-]+\d\b"),
+    re.compile(r"\b(?:Act|Law|Bill|HB|SB|AB|HF|SF|LB|Public Act|P\.A\.) ?\d[\d\-]*\b"),
+    re.compile(r"\b(?:proposed|pending|not yet final|not yet|not final|not confirmed|Confirm|emergency|conditional|temporary|subject to|would)\b"),
+)
+_SHORT_FIELD_CHARS = 240   # at or under this, print both values whole (citation, effective_date ...)
+_SHRINK_FLAG = 0.20        # a prose field losing more than this share gets its own ^ line
+
+
+def _drop_tokens(old: str, new: str) -> list[str]:
+    lost: list[str] = []
+    for rx in _DROP_TOKEN_RES:
+        for tok in dict.fromkeys(m.group(0) for m in rx.finditer(old)):
+            if tok not in new and tok not in lost:
+                lost.append(tok)
+    return lost
+
+
+def _describe_field_delta(old, new) -> list[str]:
+    """Lines (already indented) telling an operator WHAT a field change does,
+    not just that it happened. Strings get old/new in full when short, a
+    length delta when long, a shrink flag past _SHRINK_FLAG, and the list of
+    dates / citations / caveats present before and absent after."""
+    if not (isinstance(old, str) and isinstance(new, str)):
+        def _r(v):
+            t = json.dumps(v, ensure_ascii=False)
+            return t if len(t) <= 160 else t[:157] + "..."
+        return [f"        {_r(old)} -> {_r(new)}"]
+    out: list[str] = []
+    if len(old) <= _SHORT_FIELD_CHARS and len(new) <= _SHORT_FIELD_CHARS:
+        out.append(f"        - {old}")
+        out.append(f"        + {new}")
+    else:
+        d = len(new) - len(old)
+        pct = (d / len(old) * 100) if old else 0.0
+        out.append(f"        len {len(old)} -> {len(new)} ({d:+d} ch, {pct:+.0f}%)")
+        if old and -d / len(old) > _SHRINK_FLAG:
+            out.append(f"      ^ SHRINKS {-pct:.0f}% -- read the new text before accepting")
+    # A bare ISO date (verified_date, effective_date) is already shown whole
+    # above; listing the old date as "dropped" would fire on every re-verify.
+    lost = [] if re.fullmatch(r"\d{4}-\d{2}-\d{2}", old) else _drop_tokens(old, new)
+    if lost:
+        out.append(f"      ^ DROPS {len(lost)} date/citation/caveat token(s): " + " | ".join(lost))
+    return out
+
+
 def _report_pending_clobber(new_events: list[dict], new_meta: dict) -> set[str]:
     """AuditLab REGEN-2 addendum (2026-08-27): this generator is write-only
     -- it never reads its own prior output, so any hand-correction made
@@ -707,6 +764,10 @@ def _report_pending_clobber(new_events: list[dict], new_meta: dict) -> set[str]:
         print(f"    would ADD {len(added)} event(s): {', '.join(added)}")
     for event_id, fields in changed:
         print(f"    would change {event_id}: {', '.join(fields)}")
+        for field in fields:
+            print(f"      {field}:")
+            for line in _describe_field_delta(old_events[event_id].get(field), new_by_id[event_id].get(field)):
+                print(line)
         old_vd = old_events[event_id].get("verified_date")
         new_vd = new_by_id[event_id].get("verified_date")
         if old_vd and new_vd and str(new_vd) < str(old_vd):
@@ -715,6 +776,8 @@ def _report_pending_clobber(new_events: list[dict], new_meta: dict) -> set[str]:
             print(f"      ^ verified_date would be DROPPED (was {old_vd})")
     for key in meta_changed:
         print(f"    would change _meta.{key}")
+        for line in _describe_field_delta(old_meta.get(key), new_meta.get(key)):
+            print(line)
     print("  If any of the above is a hand-correction made directly in data/reg_change_events.json "
           "(not upstream in mobility_rules.json or a DiffLab event file), it will be lost -- move the "
           "fix upstream before re-running, or confirm the change is intentional.")
@@ -931,8 +994,39 @@ def _selftest_src57b_src58_confidence_and_reverification_from_producer() -> None
     )
 
 
+def _selftest_guard70_field_delta() -> None:
+    """GUARD-70: the three shapes AuditLab caught on 2026-11-29 must each be
+    visible in the gate's output. Mutation-checked: emptying _DROP_TOKEN_RES
+    or the short-field branch makes this raise."""
+    # SRC-315 Alabama 26ea: text GROWS yet loses the rule number and date.
+    al = _describe_field_delta(
+        "Under rule 30-X-3-.04, published August 31, 2026, a firm whose principal place of business is not in Alabama" + " x" * 120,
+        "A firm may practise with no Alabama certificate, notice, fee, or firm registration required" + " y" * 140)
+    assert any("DROPS" in l and "30-X-3-.04" in l and "August 31, 2026" in l for l in al), al
+    # SRC-315 Oklahoma: -68% shrink and a lost pending caveat.
+    ok = _describe_field_delta("Its 2027 permanent rules are proposed, not yet final. " * 30,
+                               "The Board implemented this via emergency rules (re-confirmed current). " * 7)
+    assert any("SHRINKS" in l for l in ok) and any("DROPS" in l and "proposed" in l for l in ok), ok
+    # Case-folding must not rescue a caveat: "re-confirmed" is not "Confirm".
+    cf = _describe_field_delta("Confirm rule status with the Board.", "Status re-confirmed current.")
+    assert any("DROPS" in l and "Confirm" in l for l in cf), cf
+    # SRC-316: a short field (citation) prints both values whole.
+    cit = _describe_field_delta("implementing rules proposed for OAC 10:15-3-2",
+                                "implementing emergency rules OAC 10:15-3-2")
+    assert "        - implementing rules proposed for OAC 10:15-3-2" in cit, cit
+    assert "        + implementing emergency rules OAC 10:15-3-2" in cit, cit
+    assert any("DROPS" in l and "proposed" in l for l in cit), cit
+    # Forward verified_date move: plain old -> new, no false DROP of the new date.
+    vd = _describe_field_delta("2026-11-18", "2026-11-29")
+    assert vd[0].endswith("- 2026-11-18") and vd[1].endswith("+ 2026-11-29"), vd
+    assert len(vd) == 2, vd
+    # A no-loss rewrite must not raise a DROPS line (negative control).
+    assert not any("DROPS" in l for l in _describe_field_delta("Effective August 1, 2026.", "Took effect August 1, 2026.")), "neg ctrl"
+
+
 def main() -> int:
     _selftest_rc17_no_conflict_without_authored_field()
+    _selftest_guard70_field_delta()
     _selftest_src57b_src58_confidence_and_reverification_from_producer()
     today = date.today()
     mobility_events, rejected, _ = build(today)
