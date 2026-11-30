@@ -7406,20 +7406,17 @@ def _parity_lookup_html(state_slug: str) -> str:
 
 def _parity_lookup_js(state_slug: str) -> str:
     cfg = PARITY_LOOKUP_STATES[state_slug]
-    inverted_js = "true" if cfg["inverted"] else "false"
     return f"""<script>
 (function() {{
   var input = document.getElementById('dr-pl-number');
   var goBtn = document.getElementById('dr-pl-go');
   var result = document.getElementById('dr-pl-result');
-  var inverted = {inverted_js};
   var lastRow = null;
   function show() {{
     var digits = (input.value || '').replace(/[^0-9]/g, '');
     if (!digits) {{ result.hidden = false; result.textContent = 'Enter a number to see your date.'; return; }}
     var lastDigit = parseInt(digits.charAt(digits.length - 1), 10);
     var isOdd = (lastDigit % 2) === 1;
-    if (inverted) isOdd = !isOdd;
     var row = document.querySelector('tr[data-parity="' + (isOdd ? 'odd' : 'even') + '"]');
     if (!row) return;
     if (lastRow) lastRow.classList.remove('dr-bf-highlight');
@@ -7446,6 +7443,11 @@ def render_parity_lookup_state(state_slug: str, record: dict, as_of: date) -> st
     as_of = table_clock(as_of)  # TABLE-3: a countdown, same clock as the other month-end tables
     odd_d = next_fixed_date_parity(as_of, cfg["month"], cfg["day"], "odd")
     even_d = next_fixed_date_parity(as_of, cfg["month"], cfg["day"], "even")
+    # Rows are keyed by the parity of the number the reader HAS, not of the renewal
+    # year. For an inverted state (Nebraska) the two differ, so swap the dates here;
+    # the widget then selects the row matching the reader's own number.
+    if cfg["inverted"]:
+        odd_d, even_d = even_d, odd_d
     return f"""<div class="callout">
   <p class="rule">{esc(record['cycle_description'])}</p>
   <p><strong>Enter {esc(cfg['parity_of'])} below</strong> to see your exact date instantly --

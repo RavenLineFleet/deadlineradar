@@ -1519,18 +1519,18 @@
       "license_type": "individual",
       "license_type_label": "Individual CPA permit",
       "renewal_pattern": "fixed_calendar_cohort",
-      "cycle_description": "Biennial. Individual permits expire June 30 of the first year after issuance in which the holder's age becomes divisible by two -- in practice this splits individuals into even-birth-year and odd-birth-year cohorts (Neb. Rev. Stat. § 1-136(1)(a),(2)(b)).",
+      "cycle_description": "Biennial. Individual permits expire June 30 of the first year after issuance in which the holder's age becomes divisible by two -- in practice this splits individuals into even-birth-year and odd-birth-year cohorts (Neb. Rev. Stat. § 1-136(1)(a),(2)(b)). The Nebraska Board states that people born in an even-numbered year renew in odd-numbered years, and people born in an odd-numbered year renew in even-numbered years; the dates here follow the Board. Read on its own, the statute's age wording points the other way.",
       "next_deadline_computed": null,
       "cohort_groups": [
         {
           "group": "Even-birth-year cohort",
-          "deadline_pattern": "June 30 of even-numbered years",
-          "next_deadline": "2028-06-30"
+          "deadline_pattern": "June 30 of odd-numbered years",
+          "next_deadline": "2027-06-30"
         },
         {
           "group": "Odd-birth-year cohort",
-          "deadline_pattern": "June 30 of odd-numbered years",
-          "next_deadline": "2027-06-30"
+          "deadline_pattern": "June 30 of even-numbered years",
+          "next_deadline": "2028-06-30"
         }
       ],
       "data_gap_note": null,
