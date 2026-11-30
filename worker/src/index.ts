@@ -3516,6 +3516,13 @@ async function handleFirmMemberRoleChange(request: Request, env: Env, memberId: 
   }
   const role = roleRaw as store.FirmMemberRole;
 
+  // ROLE-6: firms.admin_email mirrors the primary member, so that address holds
+  // the emailed one-click unsubscribe for firm-wide toggles. Keep the primary a
+  // Partner, as make-primary requires and remove already protects.
+  if (target.id === session.firm.primary_member_id && role !== "partner") {
+    return jsonResponse(400, { error: "Transfer primary contact to another Partner before changing this member's role." });
+  }
+
   if (target.role === "partner" && role !== "partner") {
     const activePartners = await store.countActivePartners(env.DB, session.firmId);
     if (activePartners <= 1) {

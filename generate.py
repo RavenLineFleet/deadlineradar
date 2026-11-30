@@ -18609,7 +18609,7 @@ function drRenderTeam(members) {
         var canManage = drRole === 'partner' || (drRole === 'office_manager' && m.role === 'staff');
         if (!isSelf && canManage) {
           if (drRole === 'partner') {
-            actions += '<select class="dr-team-role-select" data-member-id="' + drEscapeHtml(m.id) + '" aria-label="Role for ' + nameLine + '">' +
+            if (!m.is_primary || m.role !== 'partner') actions += '<select class="dr-team-role-select" data-member-id="' + drEscapeHtml(m.id) + '" aria-label="Role for ' + nameLine + '">' +
               ['partner', 'office_manager', 'staff'].map(function(r) {
                 return '<option value="' + r + '"' + (r === m.role ? ' selected' : '') + '>' + DR_ROLE_LABELS[r] + '</option>';
               }).join('') + '</select>';

@@ -212,6 +212,21 @@ describe("PATCH /firm/members/:id -- role change", () => {
     expect((await store.getFirmMemberById(env.DB, partner.firmId, partner.memberId))?.role).toBe("partner");
   });
 
+  it("ROLE-6: refuses to demote the primary contact even with another active Partner", async () => {
+    const partner = await seedPaidFirm();
+    const secondPartner = await addMember(partner.firmId, "partner");
+    for (const role of ["staff", "office_manager"]) {
+      const resp = await SELF.fetch(`${BASE}/firm/members/${partner.memberId}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json", Cookie: secondPartner.cookie },
+        body: JSON.stringify({ role }),
+      });
+      expect(resp.status).toBe(400);
+      expect((await resp.json<{ error: string }>()).error).toContain("Transfer primary contact");
+    }
+    expect((await store.getFirmMemberById(env.DB, partner.firmId, partner.memberId))?.role).toBe("partner");
+  });
+
   it("allows demoting a Partner when another active Partner remains", async () => {
     const partner = await seedPaidFirm();
     const secondPartner = await addMember(partner.firmId, "partner");
