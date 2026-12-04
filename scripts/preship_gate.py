@@ -11991,16 +11991,31 @@ def _run_advisories(repo_root: Path, html_files, docs_dir: Path) -> None:
 
 def check_no_past_date_in_title_meta(html_files, today: date | None = None) -> list[str]:
     """SRC-333 (AuditLab, 2026-12-04): a calendar date in <title> or the meta description is
-    indexed and syndicated, so it must not be earlier than the build date."""
+    indexed and syndicated, so it must not be earlier than the build date.
+
+    SRC-335: two cases never block. A field whose own text says the date is past is correct copy.
+    A blog post is a dated article with hand-written metadata that no rebuild can roll, so it
+    prints a warning instead of failing every later ship."""
     today = today or date.today()
-    dated = re.compile(r"\b(" + "|".join(MONTH_NAMES) + r") (\d{1,2}), (\d{4})\b")
+    months = "|".join(MONTH_NAMES) + r"|(?:Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept|Sep|Oct|Nov|Dec)\.?"
+    dated = re.compile(r"\b(" + months + r") (\d{1,2}), (\d{4})\b")
+    marked_past = re.compile(r"\(Past\)|That date has passed\.")
     fields = re.compile(r'<title>(.*?)</title>|<meta name="description" content="([^"]*)"', re.S)
+    prefixes = [name[:3] for name in MONTH_NAMES]
     errors = []
     for path in html_files:
         for m in fields.finditer(path.read_text(encoding="utf-8")):
-            for month, day, year in dated.findall(m.group(1) or m.group(2) or ""):
-                if date(int(year), MONTH_NAMES.index(month) + 1, int(day)) < today:
-                    errors.append(f"SRC-333: past date '{month} {day}, {year}' in title/meta of {path}")
+            text = m.group(1) or m.group(2) or ""
+            if marked_past.search(text):
+                continue
+            for month, day, year in dated.findall(text):
+                if date(int(year), prefixes.index(month[:3]) + 1, int(day)) >= today:
+                    continue
+                msg = f"SRC-333: past date '{month} {day}, {year}' in title/meta of {path}"
+                if "blog" in path.parts:
+                    print(f"WARNING (dated article, not blocking) {msg}")
+                else:
+                    errors.append(msg)
     return errors
 
 
