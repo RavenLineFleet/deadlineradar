@@ -6345,6 +6345,27 @@ def _seo_answer_block_html(state_slug: str, records: list[dict], last_verified: 
 </ul>"""
 
 
+# COPY-151 (AuditLab, 2026-12-04): an official source host that does not answer
+# leaves the page's citation link unopenable. For each listed URL every page link
+# to it gets the archived copy that was actually read beside it. Remove an entry
+# once the official host answers again.
+_UNREACHABLE_CITATION_ARCHIVES = {
+    "https://bvirtualogp.pr.gov/ogp/Bvirtual/leyesreferencia/PDF/293-1945.pdf": (
+        "https://web.archive.org/web/20260610055407/"
+        "https://bvirtualogp.pr.gov/ogp/Bvirtual/leyesreferencia/PDF/293-1945.pdf",
+        "Internet Archive copy, June 10, 2026",
+    ),
+}
+
+
+def _add_archive_links(page_html: str) -> str:
+    for url, (archive_url, label) in _UNREACHABLE_CITATION_ARCHIVES.items():
+        link = f' <a class="cite-link" href="{http_href(archive_url)}">{esc(label)} &rarr;</a>'
+        anchor = re.compile(r'<a\b[^<>]*\bhref="' + re.escape(http_href(url)) + r'"[^<>]*>.*?</a>', re.S)
+        page_html = anchor.sub(lambda m: m.group(0) + link, page_html)
+    return page_html
+
+
 def page_shell(
     title: str,
     meta_description: str,
@@ -6408,7 +6429,7 @@ def page_shell(
 </body>
 </html>
 """
-    return _strip_shipped_comments(page_html)
+    return _strip_shipped_comments(_add_archive_links(page_html))
 
 
 def _record_fully_cited(record: dict) -> bool:
