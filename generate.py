@@ -6225,14 +6225,14 @@ def _seo_state_title_meta(state_slug: str, records: list[dict]) -> "tuple[str, s
     if state_slug == "minnesota" and when and (when.month, when.day) == (12, 31):
         d = fmt_date(when)
         return (f"Minnesota (MN) CPA License Renewal: Due {d}",
-                f"MN CPA certificates and firm permits expire {d}, with no grace period. CPE for the "
+                f"MN CPA certificates and firm permits expire {d}. CPE for the "
                 "year ending June 30 is reported by December 31.")
     fixed = {
         "nebraska": ("Nebraska CPA License Renewal & CPE Reporting: June 30 Permit Dates",
                      "Nebraska individual CPA permits renew every 2 years by birth-year group; firm permits "
                      "expire every June 30. Enter your birth year to see your date."),
         "new-hampshire": ("New Hampshire (NH) CPA License Renewal: Find Your Date",
-                          "NH CPA licenses expire 2 years from your own issuance or last renewal date (RSA 310:8, II). "
+                          "NH CPA licenses expire 2 years from your own issuance or last renewal date. "
                           "Enter yours to see your next deadline."),
         "california": ("California (CA) CPA License Renewal Deadline by Birth Month",
                        "CA CPA licenses expire every 2 years on the last day of your birth month. Enter your birth "
@@ -6261,12 +6261,18 @@ SEO_ANSWER_HOW = {
     "south-carolina": (
         "The Board's renewals page links to online license renewal and lists renewals as opening November 1 "
         "with a February 1 deadline. It says all licensees must submit CPE documentation through the NASBA CPE "
-        "Audit Service, starting with calendar year 2025, and that CPE reports are due by February 1.",
-        [("SC Board of Accountancy renewals page", "https://llr.sc.gov/acct/renewals.aspx")]),
+        "Audit Service, starting with calendar year 2025, and that CPE reports are due by February 1. The Board's "
+        "pages differ on lapse: its FAQ says a license not renewed by February 15 at 11:59pm is considered "
+        "lapsed, while its renewals page gives February 16 as the last day for late renewal. Renew by "
+        "February 1 and the difference does not affect you.",
+        [("SC Board of Accountancy renewals page", "https://llr.sc.gov/acct/renewals.aspx"),
+         ("SC Board of Accountancy FAQ", "https://llr.sc.gov/acct/faq.aspx")]),
     "nebraska": (
         "Active permits can be renewed through the Board's online licensing portal, Certemy. Active permit "
         "holders upload one CPE report covering two years to Certemy, with an attestation, between December 1 "
-        "and January 31 once the task is assigned. Reporting CPE does not renew the permit.",
+        "and January 31 once the task is assigned. Reporting CPE does not renew the permit. The Board's CPE "
+        "requirements web page also describes annual reporting; this line follows the Board's CPE Guidelines "
+        "marked Revised November 2026.",
         [("Board online permit renewals", "https://nbpa.nebraska.gov/forms/online-permit-renewals"),
          ("Certemy portal", "https://nbpa.certemy.com/entry/login"),
          ("Board CPE guidelines (PDF)", "https://nbpa.nebraska.gov/sites/default/files/doc/CPE_Guidelines_-_Oct_2026_Final%20%281%29.pdf")]),
