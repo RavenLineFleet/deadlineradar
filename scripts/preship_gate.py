@@ -11989,6 +11989,21 @@ def _run_advisories(repo_root: Path, html_files, docs_dir: Path) -> None:
             print(msg.encode(enc, "backslashreplace").decode(enc))
 
 
+def check_no_past_date_in_title_meta(html_files, today: date | None = None) -> list[str]:
+    """SRC-333 (AuditLab, 2026-12-04): a calendar date in <title> or the meta description is
+    indexed and syndicated, so it must not be earlier than the build date."""
+    today = today or date.today()
+    dated = re.compile(r"\b(" + "|".join(MONTH_NAMES) + r") (\d{1,2}), (\d{4})\b")
+    fields = re.compile(r'<title>(.*?)</title>|<meta name="description" content="([^"]*)"', re.S)
+    errors = []
+    for path in html_files:
+        for m in fields.finditer(path.read_text(encoding="utf-8")):
+            for month, day, year in dated.findall(m.group(1) or m.group(2) or ""):
+                if date(int(year), MONTH_NAMES.index(month) + 1, int(day)) < today:
+                    errors.append(f"SRC-333: past date '{month} {day}, {year}' in title/meta of {path}")
+    return errors
+
+
 def main():
     repo_root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent.parent
     docs_dir = repo_root / "docs"
@@ -12024,6 +12039,7 @@ def main():
     all_errors += check_copy_hygiene(html_files)
     all_errors += check_rendering_integrity(html_files)
     all_errors += check_prose_leak_shapes(html_files)
+    all_errors += check_no_past_date_in_title_meta(html_files)
     all_errors += check_double_hyphen_hand_copy_pages(docs_dir)
     all_errors += check_blog_approval_gate(repo_root)
     all_errors += check_no_replacement_char_in_shipped_data(repo_root)
