@@ -1094,7 +1094,7 @@
       "license_type": "individual_cpa",
       "license_type_label": "Individual CPA License",
       "renewal_pattern": "fixed_calendar",
-      "cycle_description": "Annual renewal. Per the SC Board of Accountancy (LLR)'s official FAQ: the deadline for CPA license renewal is February 1 at 11:59pm; not renewed by February 15 11:59pm is considered lapsed, requiring reinstatement. Renewal notices emailed mid-November. SCOPED TO CPA ONLY: the FAQ discusses only 'CPA' licenses -- whether the identical dates apply to PA (Public Accountant) or AP (Accounting Practitioner) categories is not stated on this page and is not asserted here.",
+      "cycle_description": "Annual renewal. Per the SC Board of Accountancy (LLR)'s official FAQ: the deadline for CPA license renewal is February 1 at 11:59pm; not renewed by February 15 11:59pm is considered lapsed, requiring reinstatement. Renewal notices emailed mid-November. These dates are for CPA licenses. The FAQ does not say whether they apply to PA (Public Accountant) or AP (Accounting Practitioner) licenses.",
       "next_deadline_computed": "2027-02-01",
       "computation": {
         "type": "fixed_calendar_recurring_no_anchor",

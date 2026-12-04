@@ -6204,6 +6204,56 @@ def build_founding_firms_page() -> str:
     )
 
 
+# GrowthLab SEO spec #3/#4 (2026-12-04): six state pages under a measured title/link test.
+SEO_TEST_STATES = {
+    "south-carolina": "South Carolina", "nebraska": "Nebraska", "new-hampshire": "New Hampshire",
+    "minnesota": "Minnesota", "california": "California", "massachusetts": "Massachusetts",
+}
+
+
+def _seo_state_title_meta(state_slug: str, records: list[dict]) -> "tuple[str, str] | None":
+    """<title>/description for the six test pages; the H1 is unchanged. A title that states a
+    date is built from the record, so it moves with the data; if the date it describes is no
+    longer the one the wording was checked against (SC), the page falls back to the default."""
+    iso = _primary_individual_date(records)
+    when = date.fromisoformat(iso) if iso else None
+    if state_slug == "south-carolina" and when and (when.month, when.day) == (2, 1):
+        d = fmt_date(when)
+        return (f"South Carolina (SC) CPA License Renewal: Due {d}",
+                f"SC CPA license and firm registration renewal is due {d} at 11:59pm, lapsed if not "
+                "renewed by February 15. Rule citations and board source.")
+    if state_slug == "minnesota" and when and (when.month, when.day) == (12, 31):
+        d = fmt_date(when)
+        return (f"Minnesota (MN) CPA License Renewal: Due {d}",
+                f"MN CPA certificates and firm permits expire {d}, with no grace period. CPE for the "
+                "year ending June 30 is reported by December 31.")
+    fixed = {
+        "nebraska": ("Nebraska CPA License Renewal: June 30 Permit Dates",
+                     "Nebraska individual CPA permits renew every 2 years by birth-year group; firm permits "
+                     "expire every June 30. Enter your birth year to see your date."),
+        "new-hampshire": ("New Hampshire (NH) CPA License Renewal: Find Your Date",
+                          "NH CPA licenses expire 2 years from your own issuance or last renewal date (RSA 310:8, II). "
+                          "Enter yours to see your next deadline."),
+        "california": ("California (CA) CPA License Renewal Deadline by Birth Month",
+                       "CA CPA licenses expire every 2 years on the last day of your birth month. Enter your birth "
+                       "month and year to see your next date and the rule cited."),
+        "massachusetts": ("Massachusetts (MA) CPA License Renewal: June 30, Every 2 Years",
+                          "MA CPA licenses renew every 2 years on June 30, in odd or even years. How to confirm your "
+                          "renewal year, with the rule citation."),
+    }
+    return fixed.get(state_slug)
+
+
+def _seo_backlink_html(canonical_path: str) -> str:
+    """The same descriptive anchor back to the state page from each test state's CPE,
+    firm-renewal and blog-guide pages."""
+    for slug, name in SEO_TEST_STATES.items():
+        if canonical_path in (f"/{slug}-cpa-cpe-requirements/", f"/{slug}-cpa-firm-renewal/",
+                              f"/blog/{slug}-cpa-license-renewal-guide/"):
+            return f'<p class="backlink-cross"><a href="/{slug}/">{esc(name)} CPA license renewal</a></p>\n'
+    return ""
+
+
 def page_shell(
     title: str,
     meta_description: str,
@@ -6218,6 +6268,10 @@ def page_shell(
     lang: str = "en",
 ) -> str:
     canonical_url = "https://deadline-radar.com" + canonical_path
+    seo_back = _seo_backlink_html(canonical_path)
+    if seo_back:
+        at = body.rfind('<p class="backlink">')
+        body = body[:at] + seo_back + body[at:] if at >= 0 else body + seo_back
     page_html = f"""<!doctype html>
 <html lang="{esc(lang)}">
 <head>
@@ -8283,7 +8337,8 @@ def _nearby_states_html(state_slug: str, by_slug: dict[str, list[dict]]) -> str:
     if not neighbors:
         return ""
     links = [
-        f'<a href="../{slug}/">{esc(by_slug[slug][0]["state"])}</a>'
+        f'<a href="../{slug}/">{esc(by_slug[slug][0]["state"])}'
+        f'{" CPA license renewal" if slug in SEO_TEST_STATES else ""}</a>'
         for slug in neighbors
         if slug in by_slug
     ]
@@ -8621,8 +8676,9 @@ def build_state_page(
 <p class="backlink"><a href="../">&larr; Back to all states</a></p>
 """
     json_ld = [_breadcrumb_schema(state_name, state_slug), faq_schema]
+    head_title, meta_description = _seo_state_title_meta(state_slug, records) or (title, meta_description)
     return title, page_shell(
-        title, meta_description, body, home_href="../", canonical_path=f"/{state_slug}/",
+        head_title, meta_description, body, home_href="../", canonical_path=f"/{state_slug}/",
         json_ld=json_ld, has_remind_anchor=True,
     )
 
@@ -25373,7 +25429,7 @@ def _cpe_hours_reverse_link_html(state_slug: str, cpe_hours_by_slug: dict[str, d
         f'<p class="backlink-cross"><strong>CPE required:</strong> {cpe_record["total_hours"]} {hours_word} '
         f'every {cpe_record["period_years"]} {years_word} ({ethics_clause}). '
         f'{hours_basis_sentence}'
-        f'<a href="../{esc(slug)}/">Full CPE requirements &rarr;</a></p>'
+        f'<a href="../{esc(slug)}/">{_cpe_link_text(slug)} &rarr;</a></p>'
     )
 
 
@@ -25456,6 +25512,13 @@ def _reinstatement_reverse_link_html(state_slug: str, reinstatement_by_slug: dic
         f'<p class="backlink-cross"><a href="../{esc(slug)}/">What does it cost to reinstate a lapsed '
         f'{esc(record["state"])} license? &rarr;</a></p>'
     )
+
+
+def _cpe_link_text(slug: str) -> str:
+    for state, name in SEO_TEST_STATES.items():
+        if slug == f"{state}-cpa-cpe-requirements":
+            return f"{esc(name)} CPA CPE requirements"
+    return "Full CPE requirements"
 
 
 def _blog_guide_reverse_link_html(state_slug: str, state_name: str, guide_slugs_by_state: dict[str, str]) -> str:
@@ -28850,6 +28913,8 @@ way as every state page on this site.</p>
 <div class="state-grid guide-grid">
 {cards}
 </div>
+<p class="how-it-works">State renewal pages:
+{" &middot; ".join(f'<a href="../{s}/">{esc(n)} CPA license renewal</a>' for s, n in SEO_TEST_STATES.items())}</p>
 <p class="backlink"><a href="../">&larr; Back to home</a></p>
 """
     # ItemList, not a full BlogPosting per entry -- each post's own page
