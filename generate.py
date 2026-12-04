@@ -6228,7 +6228,7 @@ def _seo_state_title_meta(state_slug: str, records: list[dict]) -> "tuple[str, s
                 f"MN CPA certificates and firm permits expire {d}, with no grace period. CPE for the "
                 "year ending June 30 is reported by December 31.")
     fixed = {
-        "nebraska": ("Nebraska CPA License Renewal: June 30 Permit Dates",
+        "nebraska": ("Nebraska CPA License Renewal & CPE Reporting: June 30 Permit Dates",
                      "Nebraska individual CPA permits renew every 2 years by birth-year group; firm permits "
                      "expire every June 30. Enter your birth year to see your date."),
         "new-hampshire": ("New Hampshire (NH) CPA License Renewal: Find Your Date",
@@ -6252,6 +6252,88 @@ def _seo_backlink_html(canonical_path: str) -> str:
                               f"/blog/{slug}-cpa-license-renewal-guide/"):
             return f'<p class="backlink-cross"><a href="/{slug}/">{esc(name)} CPA license renewal</a></p>\n'
     return ""
+
+
+# GrowthLab SEO spec #2: renewal and CPE-reporting steps, each read from the board's own page on
+# SEO_ANSWER_CHECKED. A state with nothing confirmed (New Hampshire) gets no such line.
+SEO_ANSWER_CHECKED = date(2026, 12, 4)
+SEO_ANSWER_HOW = {
+    "south-carolina": (
+        "The Board's renewals page links to online license renewal and lists renewals as opening November 1 "
+        "with a February 1 deadline. It says all licensees must submit CPE documentation through the NASBA CPE "
+        "Audit Service, starting with calendar year 2025, and that CPE reports are due by February 1.",
+        [("SC Board of Accountancy renewals page", "https://llr.sc.gov/acct/renewals.aspx")]),
+    "nebraska": (
+        "Active permits can be renewed through the Board's online licensing portal, Certemy. Active permit "
+        "holders upload one CPE report covering two years to Certemy, with an attestation, between December 1 "
+        "and January 31 once the task is assigned. Reporting CPE does not renew the permit.",
+        [("Board online permit renewals", "https://nbpa.nebraska.gov/forms/online-permit-renewals"),
+         ("Certemy portal", "https://nbpa.certemy.com/entry/login"),
+         ("Board CPE guidelines (PDF)", "https://nbpa.nebraska.gov/sites/default/files/doc/CPE_Guidelines_-_Oct_2026_Final%20%281%29.pdf")]),
+    "minnesota": (
+        "Active, inactive and active-to-inactive renewals for the current period can be completed on the "
+        "Board's Online Services site, which is also used to enter CPE hours.",
+        [("MN Board of Accountancy Online Services", "https://boa.state.mn.us/Renewal/")]),
+    "california": (
+        "Renewals are completed in CBA Connect; a paper renewal application is not mailed. You answer questions "
+        "about CE completion there rather than submitting courses; if selected for a random audit you must "
+        "submit documentation verifying 80 hours.",
+        [("CBA renewal information", "https://www.dca.ca.gov/cba/licensees/renewal-information.shtml"),
+         ("CBA Connect", "https://connect.dca.ca.gov/cba")]),
+    "massachusetts": (
+        "The state says renewals must be submitted online through the eLIPSE portal, and tells people who need "
+        "to apply by mail or email, or need an accommodation, to contact the board. Under 252 CMR 2.14, "
+        "biennial renewal candidates provide a signed statement about their continuing education, under penalty "
+        "of perjury and supported by documentation, which the Board verifies on a test basis.",
+        [("Mass.gov: renew your public accountancy license", "https://www.mass.gov/how-to/renew-your-public-accountancy-license"),
+         ("eLIPSE portal", "https://occupationallicensingandpermitting.mass.gov/madol/s/"),
+         ("252 CMR 2 (PDF)", "https://www.mass.gov/doc/252-cmr-2-requirements-for-certification/download")]),
+}
+
+
+def _seo_answer_block_html(state_slug: str, records: list[dict], last_verified: str) -> str:
+    """Top-of-page answer block for the six test pages: next date, frequency, how to renew and
+    report CPE, rule citation, last verified. Never turns a 'not confirmed' item into a date."""
+    if state_slug not in SEO_TEST_STATES:
+        return ""
+    iso = _primary_individual_date(records)
+    d = fmt_date(date.fromisoformat(iso)) if iso else None
+    firm = next((r for r in records if r.get("id", "").endswith("-firm")), None)
+    firm_iso = (firm or {}).get("next_deadline_computed")
+    firm_d = fmt_date(date.fromisoformat(firm_iso)) if firm_iso else None
+    if state_slug == "south-carolina":
+        nxt, freq = f"{d}, 11:59pm, for CPA licenses and firm registrations." if d else None, "Every year."
+    elif state_slug == "minnesota":
+        nxt = f"{d}, for CPA certificates and firm permits." if d else None
+        freq = "Every year. CPE for the year ending June 30 is reported by December 31."
+    elif state_slug == "nebraska":
+        nxt = "Individual permits: depends on your birth year (use the date finder below)."
+        nxt += f" Firm permits: {firm_d}." if firm_d else ""
+        freq = "Individual permits every 2 years; firm permits every year on June 30."
+    elif state_slug == "new-hampshire":
+        nxt = "Depends on your own last issuance or renewal date (use the date finder below)."
+        freq = "Every 2 years."
+    elif state_slug == "california":
+        nxt = "Individual licenses: depends on your birth month and year (use the date finder below). Firm permits: date not confirmed."
+        freq = "Individual licenses every 2 years."
+    else:
+        nxt = "Not confirmed for your license: it is June 30 of either an odd or an even year."
+        freq = "Every 2 years."
+    if not nxt:
+        return ""
+    cites = "; ".join(dict.fromkeys(r["citation"] for r in records if r.get("citation")))
+    how = ""
+    if state_slug in SEO_ANSWER_HOW:
+        text, links = SEO_ANSWER_HOW[state_slug]
+        anchors = " &middot; ".join(f'<a href="{esc(u)}" rel="noopener" target="_blank">{esc(t)}</a>' for t, u in links)
+        how = (f"<li><strong>How to renew and report CPE:</strong> {esc(text)} {anchors} "
+               f"(board pages read {fmt_date(SEO_ANSWER_CHECKED)}).</li>\n")
+    return f"""<ul class="how-it-works">
+<li><strong>Next renewal date:</strong> {esc(nxt)}</li>
+<li><strong>How often:</strong> {esc(freq)}</li>
+{how}<li><strong>Rule:</strong> {esc(cites)}</li>
+<li><strong>Dates last verified:</strong> {fmt_date(date.fromisoformat(last_verified))}</li>
+</ul>"""
 
 
 def page_shell(
@@ -8656,6 +8738,7 @@ def build_state_page(
     )
     body = f"""<div class="dr-headwrap">{_seal_html(last_verified, state_abbr=_STATE_ABBR.get(state_name), state_name=state_name)}<h1>{esc(title)}</h1>
 <p class="subhead">{esc(state_name)} CPA license renewal</p></div>
+{_seo_answer_block_html(state_slug, records, last_verified)}
 {deadline_html}
 {trust_line(last_verified, source_url, all(_record_fully_cited(r) for r in records), all(_is_operational_record(r) for r in records), records=records, citation_exists=any(bool(r.get("citation")) for r in records), date_scoped=True)}
 {_state_data_gap_disclosure_html(records)}{_state_firm_scope_html(records, state_name)}
