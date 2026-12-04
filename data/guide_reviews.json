@@ -235,6 +235,12 @@
       "reviewed_by": "authored-from-verified-datasets-plus-auditlab-orchestrator-review",
       "body_sha256": "eaca414697c7db433fd83a2f61334849b1c21de875779dc96cf78dc45844ce77",
       "body_modified": "2026-11-27"
+    },
+    "nebraska-cpa-license-renewal-guide": {
+      "last_reviewed": "2026-11-30",
+      "reviewed_by": "authored-from-verified-datasets-plus-auditlab-orchestrator-review",
+      "body_sha256": "a6179b4f4fdd2fce650b57e05bac7a06f21e212c8b0015dd3a89e060bb32f786",
+      "body_modified": "2026-12-04"
     }
   }
 }

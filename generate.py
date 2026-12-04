@@ -28502,6 +28502,107 @@ so both clocks work for you instead of quietly running past you.</p>
 <p><em>Sources: Louisiana State Board of CPAs rules, LAC 46:XIX §§1105, 1301 and 1501, as published in the Board's current compilation; the Board's CPE page and CPE FAQ; the Board's CPA Resources page (renewal, reinstatement and fee table); the Board's CPA Firm Permits page. Checked November 2026. This is a summary, not legal advice. Confirm anything you're relying on with the State Board of CPAs of Louisiana.</em></p>
 ''',
     },
+    {
+        "slug": "nebraska-cpa-license-renewal-guide",
+        "published": "2026-12-04",
+        "title": "Nebraska CPA CPE Reporting: Even-Year Births Report by January 31, 2027 and Renew by June 30, 2027",
+        "seo_title": "Nebraska CPA CPE Reporting and Renewal 2027",
+        "meta_description": (
+            "Nebraska CPA permits renew every two years on June 30, by birth-year parity. Who reports CPE by January 31, 2027, the 80-hour and 4-hour ethics rules, fees, and extensions."
+        ),
+        "body_html": '''
+<p class="intro">Nebraska CPAs renew an Active Permit to Practice every two years, and which year is yours depends on whether you were born in an even or an odd year. If you were born in an even-numbered year, the Board's calendar has you reporting CPE between December 1, 2026 and January 31, 2027, then renewing your permit by June 30, 2027. [S5][S6][S9]</p>
+
+<h2>Which year do you renew?</h2>
+
+<p>The Board states it this way: born in an even-numbered year, you renew in odd-numbered years; born in an odd-numbered year, you renew in even-numbered years. [S6]</p>
+
+<div class="table-wrap">
+<table>
+<thead><tr><th>Born in</th><th>Report CPE</th><th>Renew permit by</th></tr></thead>
+<tbody>
+<tr><td>An even year</td><td>December 1, 2026 to January 31, 2027</td><td>June 30, 2027</td></tr>
+<tr><td>An odd year</td><td>December 1, 2027 to January 31, 2028</td><td>June 30, 2028</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>One thing worth knowing: the statute says a permit expires June 30 of the first calendar year after issuance in which the holder's age "becomes divisible by two." [S1] Read on its own, that wording points to the opposite years from the Board's. The table above follows the Board.</p>
+
+<h2>How much CPE?</h2>
+
+<ul>
+<li>80 hours in the two calendar years before your renewal year, including 4 hours of ethics. [S5][S8]</li>
+<li>Hours must be earned by December 31 of the year before you renew. [S8]</li>
+<li>A permit issued after July 1 of the year before it expires needs 40 hours for that first renewal, still including 4 of ethics. [S5]</li>
+<li>No carryover. Hours count only in the two-year period in which you earned them. [S5]</li>
+<li>A CPE hour is 50 minutes. [S4]</li>
+<li>The ethics exam you took to get your certificate does not count toward renewal ethics. [S5][S8]</li>
+</ul>
+
+<p>The statute itself does not mention hours. It allows the Board to require "ten days within the preceding two calendar years" for biennial permits; the 80-hour figure is the Board's. [S3][S5]</p>
+
+<p>Some types of credit are capped per renewal period. Under the Board's Guidelines, self-study is limited to 40 hours, college courses to 40, teaching to 40, and personal development to 16. [S5] If you perform audits, reviews or compilations, the Board recommends at least 40% of your hours be in accounting and auditing. It is a recommendation, not a requirement. [S4][S5]</p>
+
+<h2>Reporting is not renewing</h2>
+
+<p>These are two separate steps. You report CPE in the Board's Certemy portal, and you separately file a permit renewal with its fee by June 30. The January reporting window does not give you extra time to earn hours. [S5]</p>
+
+<p>On how often you report, the Board's own pages differ. The November 2026 Guidelines say you report once every two years. [S5] The Board's CPE Requirements page says an applicant for renewal shall, by January 31 of each year, report the education from the preceding calendar year. [S8]</p>
+
+<p>Keep proof of each course for six years. The Board audits a random selection of permit holders. [S4][S5]</p>
+
+<h2>If you will be short</h2>
+
+<p>The Guidelines ask you to send the Board a letter before January 31 explaining why, how many hours you are short, and how you plan to finish. Extensions are not automatic; if one is granted you will generally have until June 1. Hours used to make up a shortfall cannot be counted again. [S5] The rules also let the Board waive the requirement for illness, hardship or other circumstances beyond your control. [S4, section 009.04]</p>
+
+<p>You cannot renew until your CPE is complete and documented. [S5] If a permit holder fails to meet the requirement, the rules call for a Notice of Non-Compliance at least three months before the renewal date, with 15 days from mailing to request a hearing. [S4, section 009.01]</p>
+
+<h2>Fees</h2>
+
+<div class="table-wrap">
+<table>
+<thead><tr><th>Item</th><th>Board fee</th></tr></thead>
+<tbody>
+<tr><td>Active Permit to Practice (two years)</td><td>$200</td></tr>
+<tr><td>Inactive registration</td><td>$90</td></tr>
+<tr><td>Firm permit (every year)</td><td>$100</td></tr>
+<tr><td>Office fee, Nebraska firms</td><td>$50</td></tr>
+<tr><td>Stipulation and consent order, CPE not reported by deadline</td><td>$100</td></tr>
+<tr><td>Stipulation and consent order, permit not renewed by deadline</td><td>$250</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Source: the Board's fee schedule. [S7] Confirm the current amounts there before paying.</p>
+
+<h2>Firms are on a different clock</h2>
+
+<p>Firm permits expire June 30 every year, regardless of anyone's birth year. [S1] Each Nebraska office is also registered annually. [S2]</p>
+
+<h2>Inactive status and coming back</h2>
+
+<p>Inactive and Inactive-Retired registrants do not report CPE. [S5] To return to active status, the rules require 120 hours including 4 of ethics. The rule counts the "three prior calendar years" before the date readmission is sought [S4, section 0010]; the Guidelines count the year you apply and the two years before it. [S5] Ask the Board which applies before you rely on a course at the edge of that window.</p>
+
+<p>If you go three years past your last permit's expiration without applying for a new one, you lose the right to renewal unless the Board finds the failure excusable. [S1]</p>
+
+<p>Nebraska dates and reminders: <a href="../../nebraska/">our Nebraska page</a>. This article is general information, not legal advice; the Board's own records control your date.</p>
+
+<h2>Sources (all fetched 2026-11-30)</h2>
+
+<ul>
+<li>S1 <a href="https://nebraskalegislature.gov/laws/statutes.php?statute=1-136" rel="noopener">https://nebraskalegislature.gov/laws/statutes.php?statute=1-136</a></li>
+<li>S2 <a href="https://nebraskalegislature.gov/laws/statutes.php?statute=1-135" rel="noopener">https://nebraskalegislature.gov/laws/statutes.php?statute=1-135</a></li>
+<li>S3 <a href="https://nebraskalegislature.gov/laws/statutes.php?statute=1-136.01" rel="noopener">https://nebraskalegislature.gov/laws/statutes.php?statute=1-136.01</a></li>
+<li>S4 <a href="https://rules.nebraska.gov/api/fileStorage/GetAsByteArray/chapter-pdfs/288%20NAC%208%20(07-25-2026).pdf" rel="noopener">https://rules.nebraska.gov/api/fileStorage/GetAsByteArray/chapter-pdfs/288%20NAC%208%20(07-25-2026).pdf</a></li>
+<li>S5 <a href="https://nbpa.nebraska.gov/sites/default/files/doc/CPE_Guidelines_-_Oct_2026_Final%20%281%29.pdf" rel="noopener">https://nbpa.nebraska.gov/sites/default/files/doc/CPE_Guidelines_-_Oct_2026_Final%20%281%29.pdf</a> (marked "Revised November 2026")</li>
+<li>S6 <a href="https://nbpa.nebraska.gov/individuals/faq" rel="noopener">https://nbpa.nebraska.gov/individuals/faq</a></li>
+<li>S7 <a href="https://nbpa.nebraska.gov/individuals/fee-schedule" rel="noopener">https://nbpa.nebraska.gov/individuals/fee-schedule</a></li>
+<li>S8 <a href="https://nbpa.nebraska.gov/cpe/cpe-requirements-and-information" rel="noopener">https://nbpa.nebraska.gov/cpe/cpe-requirements-and-information</a></li>
+<li>S9 <a href="https://nbpa.nebraska.gov" rel="noopener">https://nbpa.nebraska.gov</a></li>
+</ul>
+''',
+    },
 ]
 
 

@@ -1,0 +1,17 @@
+{
+  "slug": "nebraska-cpa-license-renewal-guide",
+  "approvals": [
+    {
+      "party": "auditlab",
+      "payload_sha256": "2569829d265117de7329f0dd0c8c5e5f2202f728d2e21904ff64452c0d90d1b4",
+      "verdict_file": "auditlab_20261130T163643Z_blog_APPROVED_nebraska-cpa-license-renewal-guide.md",
+      "sent": "2026-11-30 16:36 UTC. Approval was given on the markdown draft r1; shipped HTML is a mechanical conversion of it (visible text equal ignoring whitespace; [S#] markers and source list kept; optional nits not folded in)."
+    },
+    {
+      "party": "orchestrator",
+      "payload_sha256": "2569829d265117de7329f0dd0c8c5e5f2202f728d2e21904ff64452c0d90d1b4",
+      "verdict_file": "orchestrator_20261204_blog_APPROVED_nebraska-cpa-license-renewal-guide.md",
+      "sent": "2026-12-04 10:22 MST. Approval was given on the markdown draft r1; shipped HTML is a mechanical conversion of it (visible text equal ignoring whitespace; [S#] markers and source list kept; optional nits not folded in)."
+    }
+  ]
+}
