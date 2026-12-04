@@ -4586,7 +4586,7 @@
  },
  "puerto-rico-individual": {
   "dataset": "cpa_deadlines",
-  "manual": null,
+  "manual": "SOURCE-HOST DOWN (STALE-100, 2026-12-04): bvirtualogp.pr.gov does not answer, and the 12-04 re-verify read an Internet Archive copy, which a script must not auto-stamp. Re-verify by hand before the 30-day wall; if the official host answers again, restore manual to null.",
   "combine": "each",
   "field": null,
   "derivation": null,

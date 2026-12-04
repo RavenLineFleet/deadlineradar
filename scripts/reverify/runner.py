@@ -478,7 +478,8 @@ def run(apply: bool, all_records: bool = False, fetcher=None, today: str | None 
         elif res["outcome"] == "FAILED":
             n = fail_counts.get(rid, 0) + 1
             fail_counts[rid] = n
-            if n == FAILS_BEFORE_ESCALATION:
+            # STALE-100: re-raise weekly; a source that never recovers must not spend its only ticket
+            if n >= FAILS_BEFORE_ESCALATION and (n - FAILS_BEFORE_ESCALATION) % 7 == 0:
                 _note("assetlab", f"RECIPE_FIX_{rid}",
                       f"---\nfrom: reverify-runner\nkind: finding\nneeds_devin: no\n"
                       f"summary: {rid} failed {n} runs in a row; please fix its recipe\n---\n"

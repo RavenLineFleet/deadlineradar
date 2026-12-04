@@ -384,6 +384,15 @@ def test_failed_escalates_after_two_runs_and_changed_notified_once(env):
     assert sum("CHANGED_b-fee" in n for n in names) == 1          # same change on day 2: no second note
 
 
+def test_stale100_dead_source_re_escalates_weekly(env, monkeypatch):
+    tmp, ff = env
+    sent = []
+    monkeypatch.setattr(runner, "_note", lambda lab, tag, body, now: sent.append(tag))
+    for day in range(1, 17):
+        runner.run(apply=True, fetcher=ff, ids=["c-fee"], today=f"2026-10-{day:02d}")
+    assert sent.count("RECIPE_FIX_c-fee") == 3          # failures 2, 9 and 16
+
+
 def test_missing_date_is_always_due(env):
     tmp, ff = env
     recs = json.loads((tmp / "data" / "renewal_fees.json").read_text(encoding="utf-8"))
