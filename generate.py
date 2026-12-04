@@ -16843,9 +16843,9 @@ function drRuleChangeUndatedForFirm() {
   return drRuleChangeEventsForFirm().filter(function(e) { return !e.effective_date; });
 }
 
-// 'ETA unknown' is Devin's wording (2026-12-04); emails.ts keys its undated date line off this exact string.
+// 'NO ETA' is Devin's literal wording (2026-12-04); emails.ts keys its undated date line off this exact string.
 function drRuleChangeNotifyDateLabel(e) {
-  return e.effective_date ? drFormatDeadline(e.effective_date) : 'ETA unknown';
+  return e.effective_date ? drFormatDeadline(e.effective_date) : 'NO ETA';
 }
 
 function drRuleChangeEventsByDate() {
@@ -16866,7 +16866,7 @@ function drOpenRuleChangeModal(event, triggerBtn) {
   document.getElementById('dr-rule-change-modal-title').textContent = event.jurisdiction;
   var drRuleChangeDateLabel = drEscapeHtml(drFormatDeadline(event.effective_date));
   document.getElementById('dr-rule-change-modal-date').innerHTML = !event.effective_date
-    ? '<strong>Effective date: ETA unknown</strong> &mdash; ' +
+    ? '<strong>Effective date: NO ETA</strong> &mdash; ' +
       (event.status === 'ADOPTED_PENDING_LEGISLATURE'
         ? 'adopted by the agency, pending legislative approval; it goes into effect only if approved.'
         : 'not yet final; it could still change or be withdrawn.')
@@ -17119,7 +17119,7 @@ function drRenderRuleChangeUndated() {
   panel.hidden = events.length === 0;
   list.innerHTML = events.map(function(e) {
     var detail = [e.jurisdiction, e.topic || 'rule change'].join(' — ');
-    var status = e.status === 'ADOPTED_PENDING_LEGISLATURE' ? 'ETA unknown; adopted, pending legislative approval' : 'ETA unknown; not yet final';
+    var status = e.status === 'ADOPTED_PENDING_LEGISLATURE' ? 'NO ETA; adopted, pending legislative approval' : 'NO ETA; not yet final';
     return '<li><button type="button" class="dr-rc-undated-btn" data-rule-change-id="' + drEscapeHtml(e.id) + '" ' +
       'aria-label="' + drEscapeHtml('Rule change, ' + status + ': ' + detail + (e.summary ? ': ' + e.summary : '')) + '">' +
       drEscapeHtml(detail) + ' (' + drEscapeHtml(status) + ')</button></li>';
@@ -24070,7 +24070,7 @@ def build_firm_dashboard_page(
         <div class="dr-cal-grid" id="dr-cal-grid"></div>
       </div>
       <div class="dr-agenda-panel" id="dr-rc-undated-panel" hidden>
-        <h2>Pending rule changes: effective date ETA unknown</h2>
+        <h2>Pending rule changes: effective date NO ETA</h2>
         <p class="dr-panel-empty">An agency has adopted these rules in states where you have staff, but they go into effect only if the legislature approves them. There is no fixed effective date yet, so they are not on the calendar. Select one for details.</p>
         <ul class="dr-rc-undated-list" id="dr-rc-undated-list" role="list"></ul>
       </div>

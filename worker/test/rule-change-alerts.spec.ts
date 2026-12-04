@@ -478,24 +478,36 @@ describe("buildRuleChangeNotificationEmail() -- AuditLab ALERT-3 staff half", ()
 });
 
 describe("buildRuleChangeNotificationEmail() -- UX-40 (an adopted rule with no effective date)", () => {
-  it("says 'Effective date (ETA unknown)' and never implies a target date", async () => {
+  it("says 'Effective date (NO ETA)' and never implies a target date", async () => {
     const { buildRuleChangeNotificationEmail } = await import("../src/emails");
     const built = buildRuleChangeNotificationEmail(
       "Acme CPA",
       "Idaho",
       "Idaho",
       "A pending rule.",
-      "ETA unknown",
+      "NO ETA",
       null,
       "https://deadline-radar.com/unsubscribe?token=x",
       "CPA regulatory/statutory change",
       "ADOPTED_PENDING_LEGISLATURE"
     );
-    expect(built.textBody).toMatch(/Effective date \(ETA unknown\):\r?\nA pending rule\./);
+    expect(built.textBody).toMatch(/Effective date \(NO ETA\):\r?\nA pending rule\./);
     expect(built.textBody).toContain("goes into effect only if the legislature approves it.");
     for (const body of [built.textBody, built.htmlBody]) {
-      expect(body).toContain("Effective date (ETA unknown)");
+      expect(body).toContain("Effective date (NO ETA)");
       expect(body).not.toContain("Target effective date");
+    }
+  });
+  it("UX-43: an undated rule that is not adopted says so on the date line, and a cached label still works", async () => {
+    const { buildRuleChangeNotificationEmail } = await import("../src/emails");
+    for (const label of ["NO ETA", "ETA unknown"]) {
+      const built = buildRuleChangeNotificationEmail(
+        "Acme CPA", "Colorado", "Colorado", "A proposal.", label, null,
+        "https://deadline-radar.com/unsubscribe?token=x", "CPA regulatory/statutory change", "PROPOSED"
+      );
+      expect(built.textBody).toContain("Effective date (NO ETA; not yet final):");
+      expect(built.htmlBody).toContain("Effective date (NO ETA; not yet final)");
+      expect(built.textBody).not.toContain("Target effective date");
     }
   });
 });

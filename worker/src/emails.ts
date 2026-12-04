@@ -1318,11 +1318,15 @@ export function buildRuleChangeNotificationEmail(
       : `flagged a ${isProposed ? "proposed " : ""}${flaggedPhrase} in ${jurisdiction} that may affect you. ` +
       (isProposed ? "It has not been adopted" : "We have not confirmed it has been adopted") +
       ", so it could still change or be withdrawn.";
-  // UX-40 (Devin, 2026-12-04): generate.py sends exactly "ETA unknown" for an adopted rule with no
-  // effective date. "Target effective date ETA unknown" would imply a target exists.
+  // UX-40 (Devin, 2026-12-04): generate.py sends exactly "NO ETA" for a rule with no
+  // effective date. "Target effective date NO ETA" would imply a target exists. UX-43: the hedge
+  // for a rule that is not adopted comes from status, so the preview line cannot read as settled.
+  // "ETA unknown" is what a dashboard page cached from before this wording still sends.
   const dateLead =
-    effectiveDateLabel === "ETA unknown"
-      ? "Effective date (ETA unknown)"
+    effectiveDateLabel === "NO ETA" || effectiveDateLabel === "ETA unknown"
+      ? isEnacted || isPendingLegislature
+        ? "Effective date (NO ETA)"
+        : "Effective date (NO ETA; not yet final)"
       : isEnacted
         ? `Effective ${effectiveDateLabel}`
         : `Target effective date ${effectiveDateLabel}`;
