@@ -11989,7 +11989,7 @@ def _run_advisories(repo_root: Path, html_files, docs_dir: Path) -> None:
             print(msg.encode(enc, "backslashreplace").decode(enc))
 
 
-def check_no_past_date_in_title_meta(html_files, today: date | None = None) -> list[str]:
+def check_no_past_date_in_title_meta(html_files, docs_dir: Path, today: date | None = None) -> list[str]:
     """SRC-333 (AuditLab, 2026-12-04): a calendar date in <title> or the meta description is
     indexed and syndicated, so it must not be earlier than the build date.
 
@@ -12012,7 +12012,7 @@ def check_no_past_date_in_title_meta(html_files, today: date | None = None) -> l
                 if date(int(year), prefixes.index(month[:3]) + 1, int(day)) >= today:
                     continue
                 msg = f"SRC-333: past date '{month} {day}, {year}' in title/meta of {path}"
-                if "blog" in path.parts:
+                if "blog" in path.relative_to(docs_dir).parts:
                     print(f"WARNING (dated article, not blocking) {msg}")
                 else:
                     errors.append(msg)
@@ -12054,7 +12054,7 @@ def main():
     all_errors += check_copy_hygiene(html_files)
     all_errors += check_rendering_integrity(html_files)
     all_errors += check_prose_leak_shapes(html_files)
-    all_errors += check_no_past_date_in_title_meta(html_files)
+    all_errors += check_no_past_date_in_title_meta(html_files, docs_dir)
     all_errors += check_double_hyphen_hand_copy_pages(docs_dir)
     all_errors += check_blog_approval_gate(repo_root)
     all_errors += check_no_replacement_char_in_shipped_data(repo_root)
