@@ -1587,6 +1587,13 @@
   }
   .dr-agenda-panel { background: var(--card-bg); border: 1px solid var(--border); border-radius: 11px; padding: 1.1rem 1.2rem; margin-bottom: 1.2rem; }
   .dr-agenda-panel h2 { font-size: 1.05rem; margin: 0 0 0.85rem; font-family: var(--font-display); }
+  .dr-rc-undated-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }
+  .dr-rc-undated-btn {
+    display: block; width: 100%; box-sizing: border-box; text-align: left; border: none; font: inherit;
+    background: var(--gold-bg); color: var(--gold); cursor: pointer; font-size: 0.85rem; line-height: 1.35;
+    padding: 0.35rem 0.55rem; border-radius: 6px; overflow-wrap: anywhere;
+  }
+  .dr-rc-undated-btn:hover, .dr-rc-undated-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
   .dr-agenda-group + .dr-agenda-group { margin-top: 0.9rem; padding-top: 0.9rem; border-top: 1px solid var(--border); }
   .dr-agenda-month { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin: 0 0 0.5rem; }
   .dr-agenda-item { display: flex; justify-content: space-between; gap: 0.8rem; font-size: 0.86rem; padding: 0.35rem 0; }
