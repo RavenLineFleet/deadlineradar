@@ -3057,6 +3057,13 @@ PAGE_CSS = """
   }
   .dr-agenda-panel { background: var(--card-bg); border: 1px solid var(--border); border-radius: 11px; padding: 1.1rem 1.2rem; margin-bottom: 1.2rem; }
   .dr-agenda-panel h2 { font-size: 1.05rem; margin: 0 0 0.85rem; font-family: var(--font-display); }
+  .dr-rc-undated-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }
+  .dr-rc-undated-btn {
+    display: block; width: 100%; box-sizing: border-box; text-align: left; border: none; font: inherit;
+    background: var(--gold-bg); color: var(--gold); cursor: pointer; font-size: 0.85rem; line-height: 1.35;
+    padding: 0.35rem 0.55rem; border-radius: 6px; overflow-wrap: anywhere;
+  }
+  .dr-rc-undated-btn:hover, .dr-rc-undated-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
   .dr-agenda-group + .dr-agenda-group { margin-top: 0.9rem; padding-top: 0.9rem; border-top: 1px solid var(--border); }
   .dr-agenda-month { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin: 0 0 0.5rem; }
   .dr-agenda-item { display: flex; justify-content: space-between; gap: 0.8rem; font-size: 0.86rem; padding: 0.35rem 0; }
@@ -4807,6 +4814,18 @@ def _upcoming_change_events_by_state() -> dict[str, list[dict]]:
 _UPCOMING_CHANGE_EVENTS_BY_STATE = _upcoming_change_events_by_state()
 
 
+def _is_pending_undated_rule_change(e: dict) -> bool:
+    """SRC-296 / UX-40: the one selector for an undated agency-adopted pending rule. Shared by the
+    /idaho/-style state callout fallback and the /firm-dashboard/ Calendar tab's undated panel, so the
+    two surfaces cannot drift apart again (UX-40: the dashboard lost the docket because only the state
+    page got a fallback)."""
+    return (
+        e.get("kind") == "rule_change"
+        and not e.get("effective_date")
+        and e.get("status") == "ADOPTED_PENDING_LEGISLATURE"
+    )
+
+
 def _pending_undated_events_by_state() -> dict[str, list[dict]]:
     """SRC-296 (AuditLab, 2026-11-23): an agency-adopted pending rule whose effective date depends on a
     legislative vote has no certain date, so its record carries effective_date null (Idaho docket
@@ -4817,11 +4836,7 @@ def _pending_undated_events_by_state() -> dict[str, list[dict]]:
     raw = json.loads(REG_CHANGE_EVENTS_PATH.read_text(encoding="utf-8"))
     by_state: dict[str, list[dict]] = {}
     for e in raw.get("events", []):
-        if (
-            e.get("kind") != "rule_change"
-            or e.get("effective_date")
-            or e.get("status") != "ADOPTED_PENDING_LEGISLATURE"
-        ):
+        if not _is_pending_undated_rule_change(e):
             continue
         slug = e.get("jurisdiction_slug")
         if slug:
@@ -16653,9 +16668,21 @@ function drRuleChangeIsEnacted(e) {
   return e.status === 'ENACTED' || e.status === 'ENACTED_DATE_PENDING' || e.status === 'ADOPTED_RULE';
 }
 
+// UX-40: an adopted rule that goes into effect only if the legislature approves it has no date to sit
+// on the grid, so it is listed under the calendar (drRenderRuleChangeUndated) instead of vanishing.
+function drRuleChangeUndatedForFirm() {
+  return drRuleChangeEventsForFirm().filter(function(e) { return !e.effective_date; });
+}
+
+// 'ETA unknown' is Devin's wording (2026-12-04); emails.ts keys its undated date line off this exact string.
+function drRuleChangeNotifyDateLabel(e) {
+  return e.effective_date ? drFormatDeadline(e.effective_date) : 'ETA unknown';
+}
+
 function drRuleChangeEventsByDate() {
   var map = {};
   drRuleChangeEventsForFirm().forEach(function(e) {
+    if (!e.effective_date) return;
     if (!map[e.effective_date]) map[e.effective_date] = [];
     map[e.effective_date].push(e);
   });
@@ -16669,7 +16696,12 @@ function drOpenRuleChangeModal(event, triggerBtn) {
   drRuleChangeModalCurrentEvent = event;
   document.getElementById('dr-rule-change-modal-title').textContent = event.jurisdiction;
   var drRuleChangeDateLabel = drEscapeHtml(drFormatDeadline(event.effective_date));
-  document.getElementById('dr-rule-change-modal-date').innerHTML = drRuleChangeIsEnacted(event)
+  document.getElementById('dr-rule-change-modal-date').innerHTML = !event.effective_date
+    ? '<strong>Effective date: ETA unknown</strong> &mdash; ' +
+      (event.status === 'ADOPTED_PENDING_LEGISLATURE'
+        ? 'adopted by the agency, pending legislative approval; it goes into effect only if approved.'
+        : 'not yet final; it could still change or be withdrawn.')
+    : drRuleChangeIsEnacted(event)
     ? '<strong>Effective ' + drRuleChangeDateLabel + '</strong> &mdash; not yet in force.'
     : '<strong>Target effective date ' + drRuleChangeDateLabel + '</strong> &mdash; ' +
       (event.status === 'ADOPTED_PENDING_LEGISLATURE'
@@ -16751,7 +16783,7 @@ function drNotifyRuleChangeStaff() {
       state_slug: event.jurisdiction_slug,
       jurisdiction: event.jurisdiction,
       summary: event.summary,
-      effective_date_label: drFormatDeadline(event.effective_date),
+      effective_date_label: drRuleChangeNotifyDateLabel(event),
       citation_url: event.citation_url || '',
       // ALERT-3 staff half (AuditLab, 2026-08-26/2026-08-29): the modal's
       // own event object already carries topic (DR_RULE_CHANGE_EVENTS,
@@ -16907,6 +16939,22 @@ function drRenderCalendar() {
       '<span class="dr-cal-daynum">' + day + '</span>' + cellItems + '</div>';
   }
   grid.innerHTML = html;
+  drRenderRuleChangeUndated();
+}
+
+function drRenderRuleChangeUndated() {
+  var panel = document.getElementById('dr-rc-undated-panel');
+  var list = document.getElementById('dr-rc-undated-list');
+  if (!panel || !list) return;
+  var events = drRuleChangeUndatedForFirm();
+  panel.hidden = events.length === 0;
+  list.innerHTML = events.map(function(e) {
+    var detail = [e.jurisdiction, e.topic || 'rule change'].join(' — ');
+    var status = e.status === 'ADOPTED_PENDING_LEGISLATURE' ? 'ETA unknown; adopted, pending legislative approval' : 'ETA unknown; not yet final';
+    return '<li><button type="button" class="dr-rc-undated-btn" data-rule-change-id="' + drEscapeHtml(e.id) + '" ' +
+      'aria-label="' + drEscapeHtml('Rule change, ' + status + ': ' + detail + (e.summary ? ': ' + e.summary : '')) + '">' +
+      drEscapeHtml(detail) + ' (' + drEscapeHtml(status) + ')</button></li>';
+  }).join('');
 }
 
 function drRenderAgenda() {
@@ -20775,6 +20823,16 @@ document.addEventListener('DOMContentLoaded', function() {
       drToggleCalDayExpanded(day);
     });
   }
+  var rcUndatedList = document.getElementById('dr-rc-undated-list');
+  if (rcUndatedList) {
+    rcUndatedList.addEventListener('click', function(ev) {
+      var btn = ev.target.closest ? ev.target.closest('.dr-rc-undated-btn') : null;
+      if (!btn) return;
+      var id = btn.getAttribute('data-rule-change-id');
+      var event = DR_RULE_CHANGE_EVENTS.filter(function(e) { return e.id === id; })[0];
+      if (event) drOpenRuleChangeModal(event, btn);
+    });
+  }
 
   var identitiesBody = document.getElementById('dr-identities-body');
   if (identitiesBody) {
@@ -23424,7 +23482,9 @@ def build_firm_dashboard_page(
             "id": e["event_id"],
             "jurisdiction_slug": e["jurisdiction_slug"],
             "jurisdiction": e.get("jurisdiction") or e["jurisdiction_slug"],
-            "effective_date": e["effective_date"],
+            # UX-40: null for an undated adopted-pending rule. The JS keeps those off the calendar grid
+            # (drRuleChangeEventsByDate skips them) and lists them in #dr-rc-undated-panel instead.
+            "effective_date": e.get("effective_date") or None,
             "topic": e.get("topic") or "",
             "summary": e.get("summary_public") or "",
             "citation": e.get("citation") or "",
@@ -23453,7 +23513,10 @@ def build_firm_dashboard_page(
             "source": "automated_monitoring" if e.get("source") == "difflab_reg_change_engine" else "",
         }
         for e in _reg_change_raw.get("events", [])
-        if e.get("kind") == "rule_change" and _is_still_upcoming(e) and e.get("effective_date")
+        # UX-40 (AuditLab, 2026-11-23): SRC-296 nulled Idaho's date, and this filter then dropped the
+        # docket from the dashboard with no fallback, though /idaho/ got one. Same selector as that one.
+        if (e.get("kind") == "rule_change" and _is_still_upcoming(e) and e.get("effective_date"))
+        or _is_pending_undated_rule_change(e)
     ]
     # CPE Hours tab (2026-07-30): the state-by-state REQUIREMENT (how many
     # hours, ethics sub-requirement, cycle length) is static reference data,
@@ -23836,6 +23899,11 @@ def build_firm_dashboard_page(
           </div>
         </div>
         <div class="dr-cal-grid" id="dr-cal-grid"></div>
+      </div>
+      <div class="dr-agenda-panel" id="dr-rc-undated-panel" hidden>
+        <h2>Pending rule changes: effective date ETA unknown</h2>
+        <p class="dr-panel-empty">An agency has adopted these rules in states where you have staff, but they go into effect only if the legislature approves them. There is no fixed effective date yet, so they are not on the calendar. Select one for details.</p>
+        <ul class="dr-rc-undated-list" id="dr-rc-undated-list" role="list"></ul>
       </div>
       <div class="dr-agenda-panel">
         <h2>Next 90 days</h2>

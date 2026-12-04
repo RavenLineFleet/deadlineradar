@@ -477,6 +477,29 @@ describe("buildRuleChangeNotificationEmail() -- AuditLab ALERT-3 staff half", ()
   });
 });
 
+describe("buildRuleChangeNotificationEmail() -- UX-40 (an adopted rule with no effective date)", () => {
+  it("says 'Effective date (ETA unknown)' and never implies a target date", async () => {
+    const { buildRuleChangeNotificationEmail } = await import("../src/emails");
+    const built = buildRuleChangeNotificationEmail(
+      "Acme CPA",
+      "Idaho",
+      "Idaho",
+      "A pending rule.",
+      "ETA unknown",
+      null,
+      "https://deadline-radar.com/unsubscribe?token=x",
+      "CPA regulatory/statutory change",
+      "ADOPTED_PENDING_LEGISLATURE"
+    );
+    expect(built.textBody).toMatch(/Effective date \(ETA unknown\):\r?\nA pending rule\./);
+    expect(built.textBody).toContain("goes into effect only if the legislature approves it.");
+    for (const body of [built.textBody, built.htmlBody]) {
+      expect(body).toContain("Effective date (ETA unknown)");
+      expect(body).not.toContain("Target effective date");
+    }
+  });
+});
+
 describe("buildRuleChangeNotificationEmail() -- AuditLab STATUS-3 (a PROPOSED rule is not framed as settled)", () => {
   // Live example (2026-10-24): Idaho's PROPOSED rule, target 2028-01-01, went out as "flagged an
   // upcoming ... Effective January 1, 2028".

@@ -1318,7 +1318,14 @@ export function buildRuleChangeNotificationEmail(
       : `flagged a ${isProposed ? "proposed " : ""}${flaggedPhrase} in ${jurisdiction} that may affect you. ` +
       (isProposed ? "It has not been adopted" : "We have not confirmed it has been adopted") +
       ", so it could still change or be withdrawn.";
-  const dateLead = isEnacted ? `Effective ${effectiveDateLabel}` : `Target effective date ${effectiveDateLabel}`;
+  // UX-40 (Devin, 2026-12-04): generate.py sends exactly "ETA unknown" for an adopted rule with no
+  // effective date. "Target effective date ETA unknown" would imply a target exists.
+  const dateLead =
+    effectiveDateLabel === "ETA unknown"
+      ? "Effective date (ETA unknown)"
+      : isEnacted
+        ? `Effective ${effectiveDateLabel}`
+        : `Target effective date ${effectiveDateLabel}`;
   // UX-11 (2026-08-21): was `subject` verbatim -- effectiveDateLabel and
   // summary are both already in scope and carry the actual content of the
   // change, which the subject only gestures at.
