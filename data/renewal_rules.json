@@ -96,17 +96,17 @@
       "carryover_status": "allowed",
       "carryover_summary": "Yes, up to 1,000 minutes. North Carolina counts CPE in minutes. If you complete more than the required minutes in a calendar year, up to 1,000 extra minutes carry forward and count as earned in the following year. Ethics minutes can't be carried forward to meet the ethics requirement. The statute lets the Board permit more (G.S. 93-12(8b)), but the Board's rule sets the 1,000-minute, one-year limit.",
       "carryover_citation": "21 NCAC 08G .0401(g); G.S. 93-12(8b)",
-      "carryover_citation_url": "http://reports.oah.state.nc.us/ncac/title%2021%20-%20occupational%20licensing%20boards%20and%20commissions/chapter%2008%20-%20certified%20public%20accountant%20examiners/subchapter%20g/21%20ncac%2008g%20.0401.html",
+      "carryover_citation_url": "https://nccpaboard.gov/wp-content/uploads/2026/09/21NCAC08_July2026.pdf#page=37",
       "grace_summary": "No fixed grace period. If you haven't renewed by July 1, the Board mails a demand letter, and your renewal must be postmarked no later than 30 days after the date that letter was mailed.",
       "late_fee_summary": "None for an individual license. Neither the rule nor the Board's fee schedule lists a late renewal fee for individuals. The individual renewal fee is $60.",
       "practice_during_summary": "The rule doesn't say whether you may practice during the demand-letter window.",
       "after_window_summary": "If you don't renew within 30 days after the demand letter is mailed, the certificate is forfeited automatically and you are no longer a CPA. Getting it back means applying for reissuance; the Board's fee schedule lists $100 for that, plus applicable penalties.",
       "late_citation": "21 NCAC 08J .0101(b)-(d); G.S. 93-12(15); NC State Board of CPA Examiners fee schedule",
-      "late_citation_url": "http://reports.oah.state.nc.us/ncac/title%2021%20-%20occupational%20licensing%20boards%20and%20commissions/chapter%2008%20-%20certified%20public%20accountant%20examiners/subchapter%20j/21%20ncac%2008j%20.0101.html",
+      "late_citation_url": "https://nccpaboard.gov/wp-content/uploads/2026/09/21NCAC08_July2026.pdf#page=45",
       "late_citation_links": [
         {
           "label": "21 NCAC 08J .0101",
-          "url": "http://reports.oah.state.nc.us/ncac/title%2021%20-%20occupational%20licensing%20boards%20and%20commissions/chapter%2008%20-%20certified%20public%20accountant%20examiners/subchapter%20j/21%20ncac%2008j%20.0101.html"
+          "url": "https://nccpaboard.gov/wp-content/uploads/2026/09/21NCAC08_July2026.pdf#page=45"
         },
         {
           "label": "G.S. 93-12",
@@ -119,18 +119,18 @@
       ],
       "verified_date": "2026-11-13",
       "verified_method": "manual_primary_read",
-      "verification_history": "2026-11-13 (AssetLab, COUNCIL #2): read 21 NCAC 08G .0401 and 08J .0101 on OAH (both readopted eff. June 1, 2026), G.S. 93-12 on ncleg.gov, and the Board fee schedule page. The only late fee on the schedule is $10 for professional-corporation firm registrations, not individuals.",
+      "verification_history": "2026-11-13 (AssetLab, COUNCIL #2): read 21 NCAC 08G .0401 and 08J .0101 on OAH (both readopted eff. June 1, 2026), G.S. 93-12 on ncleg.gov, and the Board fee schedule page. The only late fee on the schedule is $10 for professional-corporation firm registrations, not individuals.\n\n2026-12-05 (SRC-340): the OAH host reports.oah.state.nc.us now answers 404 on every path. Rule links repointed to the NC Board's compiled 21 NCAC 08 (July 2026) PDF; sections 08G .0401, 08J .0101, .0106 and .0108 read there the same day. No date or amount changed.",
       "carryover_quotes": [
         {
           "source": "21 NCAC 08G .0401(g)",
-          "url": "http://reports.oah.state.nc.us/ncac/title%2021%20-%20occupational%20licensing%20boards%20and%20commissions/chapter%2008%20-%20certified%20public%20accountant%20examiners/subchapter%20g/21%20ncac%2008g%20.0401.html",
+          "url": "https://nccpaboard.gov/wp-content/uploads/2026/09/21NCAC08_July2026.pdf#page=37",
           "text": "(g) When a CPA has completed more than the required number of minutes of CPE in any one calendar year, up to 1,000 minutes shall be carried forward and treated as minutes earned in the following year. Ethics CPE minutes may not be included in any carry forward minutes to meet the requirement of Paragraph (e) of this Rule."
         }
       ],
       "late_quotes": [
         {
           "source": "21 NCAC 08J .0101(c)-(d)",
-          "url": "http://reports.oah.state.nc.us/ncac/title%2021%20-%20occupational%20licensing%20boards%20and%20commissions/chapter%2008%20-%20certified%20public%20accountant%20examiners/subchapter%20j/21%20ncac%2008j%20.0101.html",
+          "url": "https://nccpaboard.gov/wp-content/uploads/2026/09/21NCAC08_July2026.pdf#page=45",
           "text": "(c) Upon failure of a CPA to comply with any applicable part of Paragraph (b) of this Rule by July 1, the Board shall send notice of such failure in the form of a demand letter to the CPA at the most recent mailing address the Board has on file. Completed renewal application packages shall be postmarked with proper postage not later than 30 days after the mailing date of the demand letter ... Subsequent failure of the CPA to comply with any applicable part of Paragraph (b) of this Rule within 30 days after such notice is mailed by the Board automatically results in forfeiture of the CPA's certificate, as required by G.S. 93-12(15). (d) Upon forfeiture of a certificate, the certificate holder is no longer a CPA"
         },
         {
@@ -144,7 +144,7 @@
       "carryover_citation_links": [
         {
           "label": "21 NCAC 08G .0401",
-          "url": "http://reports.oah.state.nc.us/ncac/title%2021%20-%20occupational%20licensing%20boards%20and%20commissions/chapter%2008%20-%20certified%20public%20accountant%20examiners/subchapter%20g/21%20ncac%2008g%20.0401.html"
+          "url": "https://nccpaboard.gov/wp-content/uploads/2026/09/21NCAC08_July2026.pdf#page=37"
         },
         {
           "label": "G.S. 93-12",

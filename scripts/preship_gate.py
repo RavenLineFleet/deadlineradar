@@ -2479,12 +2479,7 @@ def _generate_module(data_path: Path):
 # CITE-79 (AuditLab, 2026-11-24): hosts whose citations stay http:// because the host has no TLS at
 # all, each with the evidence that made it an exception. A new cleartext host fails the build: swap
 # it to https if the host serves it, or add it here with its own evidence.
-CLEARTEXT_CITATION_HOSTS = {
-    "reports.oah.state.nc.us": (
-        "NC OAH codified rule text: port 443 refuses (connect fails, ~21s) while http serves the "
-        "section 200 and a bogus section 404; re-tested 2026-09-23 (CITE-74) and 2026-11-24 (CITE-79)"
-    ),
-}
+CLEARTEXT_CITATION_HOSTS: dict[str, str] = {}
 
 
 def check_cleartext_citation_hosts(repo_root: Path) -> list[str]:

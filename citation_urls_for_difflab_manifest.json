@@ -295,12 +295,8 @@
     {
       "state_slug": "north-carolina",
       "monitor_urls": [
-        "http://reports.oah.state.nc.us/ncac/title%2021%20-%20occupational%20licensing%20boards%20and%20commissions/chapter%2008%20-%20certified%20public%20accountant%20examiners/subchapter%20j/21%20ncac%2008j%20.0101.html",
-        "http://reports.oah.state.nc.us/ncac/title%2021%20-%20occupational%20licensing%20boards%20and%20commissions/chapter%2008%20-%20certified%20public%20accountant%20examiners/subchapter%20j/21%20ncac%2008j%20.0101.pdf",
-        "http://reports.oah.state.nc.us/ncac/title%2021%20-%20occupational%20licensing%20boards%20and%20commissions/chapter%2008%20-%20certified%20public%20accountant%20examiners/subchapter%20j/21%20ncac%2008j%20.0106.html",
-        "https://nccpaboard.gov/resource-group/ncac-08g-continuing-professional-education-cpe/",
-        "http://reports.oah.state.nc.us/ncac/title%2021%20-%20occupational%20licensing%20boards%20and%20commissions/chapter%2008%20-%20certified%20public%20accountant%20examiners/subchapter%20j/21%20ncac%2008j%20.0108.html",
-        "http://reports.oah.state.nc.us/ncac/title%2021%20-%20occupational%20licensing%20boards%20and%20commissions/chapter%2008%20-%20certified%20public%20accountant%20examiners/subchapter%20j/21%20ncac%2008j%20.0110.html"
+        "https://nccpaboard.gov/wp-content/uploads/2026/09/21NCAC08_July2026.pdf",
+        "https://nccpaboard.gov/resource-group/ncac-08g-continuing-professional-education-cpe/"
       ]
     },
     {
@@ -478,6 +474,9 @@
     }
   ],
   "monitor_url_overrides": [
+    {"state_slug": "north-carolina", "dataset_url": "https://nccpaboard.gov/wp-content/uploads/2026/09/21NCAC08_July2026.pdf#page=45", "monitor_url": "https://nccpaboard.gov/wp-content/uploads/2026/09/21NCAC08_July2026.pdf", "reason": "Same document; the page fragment only positions the reader. SRC-340: the OAH host is retired.", "verified": "2026-12-05"},
+    {"state_slug": "north-carolina", "dataset_url": "https://nccpaboard.gov/wp-content/uploads/2026/09/21NCAC08_July2026.pdf#page=47", "monitor_url": "https://nccpaboard.gov/wp-content/uploads/2026/09/21NCAC08_July2026.pdf", "reason": "Same document; the page fragment only positions the reader. SRC-340: the OAH host is retired.", "verified": "2026-12-05"},
+    {"state_slug": "north-carolina", "dataset_url": "https://nccpaboard.gov/wp-content/uploads/2026/09/21NCAC08_July2026.pdf#page=48", "monitor_url": "https://nccpaboard.gov/wp-content/uploads/2026/09/21NCAC08_July2026.pdf", "reason": "Same document; the page fragment only positions the reader. SRC-340: the OAH host is retired.", "verified": "2026-12-05"},
     {
       "state_slug": "northern-mariana-islands",
       "dataset_url": "https://cnmilaw.gov/docs/public_laws/13/pl13-52.pdf",

@@ -29,7 +29,8 @@ def test_new_cleartext_host_fails(tmp_path):
     assert len(errs) == 1 and "commerce.utah.gov" in errs[0]
 
 
-def test_allowlisted_and_https_pass(tmp_path):
+def test_allowlisted_and_https_pass(tmp_path, monkeypatch):
+    monkeypatch.setitem(preship_gate.CLEARTEXT_CITATION_HOSTS, "reports.oah.state.nc.us", "test entry")
     body = '{"a": "http://reports.oah.state.nc.us/ncac/x.html", "b": "https://commerce.utah.gov/x.pdf"}'
     assert preship_gate.check_cleartext_citation_hosts(_repo(tmp_path, body)) == []
 
