@@ -3530,7 +3530,10 @@ PAGE_CSS = """
 # Query-string version derived from the CSS's own content hash so a future
 # edit invalidates any cached copy automatically -- no version number to
 # remember to bump, and unrelated commits (data-only, e.g.) don't churn it.
-PAGE_CSS_VERSION = hashlib.sha256(PAGE_CSS.encode("utf-8")).hexdigest()[:10]
+# PAGE_CSS_VERSION itself is defined below, after _strip_css_comments() --
+# AuditLab PERF-4 (2026-12-06): it must hash the STRIPPED bytes actually
+# shipped as docs/styles.css, not this raw source, or a stripper-only change
+# ships new CSS under the old (one-year-immutable) cache key.
 
 
 # Task #20 (2026-08-06): the hamburger button above ~680px does nothing on
@@ -5185,6 +5188,9 @@ def _strip_css_comments(css: str) -> str:
     stripped = tinycss2.serialize(rules)
     _STRIPPED_CSS_CACHE[css] = stripped
     return stripped
+
+
+PAGE_CSS_VERSION = hashlib.sha256(_strip_css_comments(PAGE_CSS).encode("utf-8")).hexdigest()[:10]
 
 
 _SCRIPT_BLOCK_RE = re.compile(r"<script>(.*?)</script>", re.DOTALL)
