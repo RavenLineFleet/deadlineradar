@@ -17126,8 +17126,7 @@ function drRenderRuleChangeUndated() {
   list.innerHTML = events.map(function(e) {
     var detail = [e.jurisdiction, e.topic || 'rule change'].join(' — ');
     var status = e.status === 'ADOPTED_PENDING_LEGISLATURE' ? 'NO ETA; adopted, pending legislative approval' : 'NO ETA; not yet final';
-    return '<li><button type="button" class="dr-rc-undated-btn" data-rule-change-id="' + drEscapeHtml(e.id) + '" ' +
-      'aria-label="' + drEscapeHtml('Rule change, ' + status + ': ' + detail + (e.summary ? ': ' + e.summary : '')) + '">' +
+    return '<li><button type="button" class="dr-rc-undated-btn" data-rule-change-id="' + drEscapeHtml(e.id) + '">' +
       drEscapeHtml(detail) + ' (' + drEscapeHtml(status) + ')</button></li>';
   }).join('');
 }
