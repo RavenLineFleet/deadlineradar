@@ -679,6 +679,16 @@ export const RATE_LIMIT_SUBSCRIBER_PHONE_VERIFICATION_START: RateLimit = { max: 
 export const RATE_LIMIT_SUBSCRIBER_PHONE_VERIFICATION_CONFIRM: RateLimit = { max: 10, windowSeconds: 3600 };
 export const RATE_LIMIT_SUBSCRIBER_PHONE_OPT_OUT: RateLimit = { max: 30, windowSeconds: 86400 };
 
+/**
+ * TL-12 (AuditLab, MED, 2026-12-07), used by tracked_links.ts: /security/ says every write endpoint is
+ * rate-limited, and these two click endpoints wrote a D1 row per request with
+ * no limiter. Per IP, generous for a human re-clicking a link. Over the limit
+ * the visitor is STILL redirected (a broken outreach link is worse than a
+ * lost count); only the log row is skipped. The limiter's own row is the
+ * disclosed, 24h-purged rate-limit record, not part of the click log.
+ */
+export const RATE_LIMIT_TRACKED_LINK_CLICK: RateLimit = { max: 20, windowSeconds: 3600 };
+
 // Roadmap #23: the ONLY values a firm may pick from -- see migration 0039's
 // own docstring for why this is a subset of the existing 6 escalation
 // points, not arbitrary day-offsets (each has bespoke, reviewed urgency

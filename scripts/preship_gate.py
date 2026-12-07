@@ -9753,7 +9753,19 @@ def check_write_endpoint_rate_limits(repo_root: Path) -> list[str]:
             "-- the .prepare(/INSERT|UPDATE|DELETE detection broke again, and this check is "
             "measuring nothing and must be repaired."
         )
-    for name, body in _balanced_brace_function_bodies(index_src, r"handle\w+"):
+    # GATE-155 (AuditLab, MED, 2026-12-07): the population was index.ts's
+    # handle* functions calling a mutating store.* function. A request
+    # handler in another module (tracked_links.ts's handleTrackedLink) or a
+    # handler writing through its own inline `.prepare("INSERT ...")` was
+    # invisible, so /r/<code> wrote per request with no limiter while
+    # /security/ said every write endpoint is rate-limited (TL-12). Now: every
+    # worker/src/*.ts handle* function, and a write is a mutating store.* call
+    # OR an inline mutating SQL literal in the handler's own body.
+    handler_bodies = []
+    for ts_file in sorted((repo_root / "worker" / "src").glob("*.ts")):
+        handler_bodies += _balanced_brace_function_bodies(ts_file.read_text(encoding="utf-8"), r"handle\w+")
+    inline_write_re = re.compile(r"\b(?:INSERT\s+(?:OR\s+\w+\s+)?INTO|UPDATE\s+\w+\s+SET|DELETE\s+FROM)\b")
+    for name, raw_body in handler_bodies:
         found_names.add(name)
         # GUARD-1 (AuditLab, 2026-08-20): same hardening as the mutating_fns
         # scan above -- single-pass tokenizer, then strip dead if(false)
@@ -9765,9 +9777,10 @@ def check_write_endpoint_rate_limits(repo_root: Path) -> list[str]:
         # typically `const limited = await checkRateLimit(...); if
         # (limited) return 429;`, a statement followed by a separate
         # condition, not the call itself inside the if().
-        body = _blank_strings_and_comments(body)
+        inline_write = bool(inline_write_re.search(re.sub(r"/\*.*?\*/|//[^\n]*", " ", raw_body, flags=re.S)))
+        body = _blank_strings_and_comments(raw_body)
         body = _strip_dead_if_false_blocks(body)
-        if not any(f"store.{fn}(" in body for fn in mutating_fns):
+        if not inline_write and not any(f"store.{fn}(" in body for fn in mutating_fns):
             continue
         candidates_found += 1
         if "checkRateLimit(" in body:
@@ -9779,7 +9792,7 @@ def check_write_endpoint_rate_limits(repo_root: Path) -> list[str]:
             errors.append(f"[RATELIMIT] {expiry_error}")
             continue
         errors.append(
-            f"[RATELIMIT] {name}() calls a mutating store.* function but has no checkRateLimit() "
+            f"[RATELIMIT] {name}() writes (a mutating store.* call or inline INSERT/UPDATE/DELETE) but has no checkRateLimit() "
             "and isn't in check_write_endpoint_rate_limits()'s allowlist -- either add a rate limit, "
             "or add it to the allowlist with the reason one doesn't apply"
         )
@@ -9789,6 +9802,30 @@ def check_write_endpoint_rate_limits(repo_root: Path) -> list[str]:
         errors.append(
             f"[RATELIMIT] allowlist entry for function(s) that no longer exist: {', '.join(stale_allowlist)}"
         )
+    # The old /go/mtcpa shape: a write inline in routeRequest()'s own
+    # preamble, outside every handle* body, so no arm above could see it.
+    # Every mutating SQL literal in index.ts must sit inside a handle*
+    # function (whose body the arm above then checks).
+    index_handler_spans = []
+    for hm in re.finditer(r"(?:export )?(?:async )?function (handle\w+)\s*\(", index_src):
+        bodies = _balanced_brace_function_bodies(index_src[hm.start():], re.escape(hm.group(1)))
+        if bodies:
+            rel = index_src[hm.start():].find(bodies[0][1])
+            index_handler_spans.append((hm.start(), hm.start() + rel + len(bodies[0][1])))
+    index_no_comments = re.sub(r"/\*.*?\*/|//[^\n]*", lambda c: re.sub(r"[^\n]", " ", c.group(0)), index_src, flags=re.S)
+    inline_writes = list(inline_write_re.finditer(index_no_comments))
+    stray = [
+        index_src.count("\n", 0, sm.start()) + 1
+        for sm in inline_writes
+        if not any(a0 <= sm.start() < b0 for a0, b0 in index_handler_spans)
+    ]
+    if stray:
+        errors.append(
+            "[RATELIMIT] mutating SQL inline in index.ts outside every handle* function "
+            f"(line(s) {', '.join(map(str, stray))}) -- no rate-limit gate can see it; move it into a handler"
+        )
+    if not inline_writes:
+        errors.append("[RATELIMIT] found ZERO inline mutating SQL in index.ts -- the inline-write arm is measuring nothing")
     if mutating_fns and candidates_found == 0:
         errors.append(
             "[RATELIMIT] found ZERO index.ts handle* functions calling a mutating store.* function -- "
@@ -10436,6 +10473,54 @@ def check_send_pass_consent_gate_coverage(repo_root: Path) -> list[str]:
 _HANDLER_DISPATCH_RE = re.compile(r"return\s+(?:await\s+)?(handle\w+)\(")
 
 
+# GATE-155 (AuditLab, MED, 2026-12-07): CSRF-2, AUTH-1 and CSRF-4 each
+# classify a dispatch by the nearest PRECEDING `request.method === "X"`
+# literal. A dispatch that comes before the first such literal had method
+# None and was silently dropped by all three -- handleTrackedLink (/r/<code>,
+# any method, writes D1) sat there unseen since August. Such a dispatch must
+# now be named here with the reason it is method-agnostic, or the gates fail
+# loudly ("unclassifiable dispatch"). Audited both ways: an entry that is no
+# longer an unclassified dispatch is stale and fails too.
+METHOD_AGNOSTIC_DISPATCHES = {
+    "handleTrackedLink": "/r/<code> outreach redirect, answers any method; no session or cookie read, "
+    "nothing request-controlled reaches Location; per-IP checkRateLimit before its one INSERT (TL-12)",
+    "handleMtcpaClick": "/go/mtcpa newsletter redirect, answers any method; no session or cookie read, "
+    "fixed Location; per-IP checkRateLimit before its one INSERT (TL-12)",
+}
+
+
+def _unclassified_dispatch_errors(src: str, tag: str) -> list[str]:
+    """Shared GATE-155 arm for every nearest-preceding-method dispatch gate."""
+    method_re = re.compile(r'request\.method\s*===\s*"(\w+)"')
+    events = [(m.start(), "method", m.group(1)) for m in method_re.finditer(src)]
+    events += [(m.start(), "dispatch", m.group(1)) for m in _HANDLER_DISPATCH_RE.finditer(src)]
+    events.sort(key=lambda e: e[0])
+    current_method = None
+    unclassified: set[str] = set()
+    for _, kind, val in events:
+        if kind == "method":
+            current_method = val
+        elif current_method is None:
+            unclassified.add(val)
+    errors = []
+    unexplained = sorted(unclassified - set(METHOD_AGNOSTIC_DISPATCHES))
+    if unexplained:
+        errors.append(
+            f"[{tag}] unclassifiable dispatch(es) -- dispatched before any `request.method ===` literal in "
+            f"index.ts, so this gate cannot tell read from write: {', '.join(unexplained)}. Move the dispatch "
+            "under a method branch, or name it in METHOD_AGNOSTIC_DISPATCHES with the reason."
+        )
+    stale = sorted(set(METHOD_AGNOSTIC_DISPATCHES) - unclassified)
+    if stale:
+        errors.append(
+            f"[{tag}] METHOD_AGNOSTIC_DISPATCHES names handler(s) that are no longer dispatched ahead of "
+            f"every method literal: {', '.join(stale)} -- remove the stale entry."
+        )
+    return errors
+
+
+
+
 # AuditLab CSRF-2 (LOW advisory, 2026-08-21, orchestrator-approved): the
 # 55-call/29-exempt origin-check partition over every write-dispatched
 # handler in worker/src/index.ts is correct today only because someone
@@ -10542,7 +10627,7 @@ def check_origin_check_coverage(repo_root: Path) -> list[str]:
                 "Either the dispatch shape changed or nothing is wired -- this check is measuring "
                 "nothing and must be repaired."]
 
-    errors = []
+    errors = _unclassified_dispatch_errors(src, "CSRF-2")
     stale_exemptions = sorted(set(CSRF_EXEMPT_WRITE_HANDLERS) - write_handlers)
     if stale_exemptions:
         errors.append(
@@ -10669,7 +10754,7 @@ def check_read_route_auth_coverage(repo_root: Path) -> list[str]:
                 "shape changed or nothing is wired -- this check is measuring nothing and "
                 "must be repaired."]
 
-    errors = []
+    errors = _unclassified_dispatch_errors(src, "AUTH-1")
     stale_allowlist = sorted(set(PUBLIC_READ_HANDLERS) - read_handlers)
     if stale_allowlist:
         errors.append(
@@ -10865,7 +10950,7 @@ def check_mutating_get_coverage(repo_root: Path) -> list[str]:
 
     mutating_get_handlers = {h for h in read_handlers if h in reaches_mutator}
 
-    errors = []
+    errors = _unclassified_dispatch_errors(index_src, "CSRF-4")
     stale_allowlist = sorted(set(MUTATING_GET_HANDLERS) - mutating_get_handlers)
     if stale_allowlist:
         errors.append(

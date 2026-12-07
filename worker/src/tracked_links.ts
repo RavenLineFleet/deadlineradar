@@ -14,6 +14,9 @@
  * controlled, so this cannot become an open redirect.
  */
 import type { Env } from "./env";
+import { checkRateLimit, RATE_LIMIT_TRACKED_LINK_CLICK } from "./validation";
+
+export { RATE_LIMIT_TRACKED_LINK_CLICK };
 
 export type UaClass = "browser" | "bot" | "mail_scanner";
 
@@ -209,7 +212,7 @@ async function secondsSinceFirstSeenTodayForCode(db: D1Database, code: string, n
  * the allowlist above exists specifically so nothing request-controlled
  * reaches the Location header.
  */
-export async function handleTrackedLink(url: URL, request: Request, env: Env): Promise<Response> {
+export async function handleTrackedLink(url: URL, request: Request, env: Env, ip: string): Promise<Response> {
   const code = url.pathname.slice("/r/".length);
 
   const externalDestination = EXTERNAL_TRACKED_LINK_DESTINATIONS.get(code);
@@ -224,25 +227,28 @@ export async function handleTrackedLink(url: URL, request: Request, env: Env): P
       : code;
 
   try {
-    const cf = request.cf;
-    const country = typeof cf?.country === "string" ? cf.country : null;
-    const colo = typeof cf?.colo === "string" ? cf.colo : null;
-    const asn = typeof cf?.asn === "number" ? cf.asn : null;
-    const now = new Date();
+    // Over the limit: still redirect, just don't log (see RATE_LIMIT_TRACKED_LINK_CLICK).
+    if (await checkRateLimit(env.DB, ip, "tracked_link_click", RATE_LIMIT_TRACKED_LINK_CLICK)) {
+      const cf = request.cf;
+      const country = typeof cf?.country === "string" ? cf.country : null;
+      const colo = typeof cf?.colo === "string" ? cf.colo : null;
+      const asn = typeof cf?.asn === "number" ? cf.asn : null;
+      const now = new Date();
 
-    const secondsSinceFirstSeenToday = await secondsSinceFirstSeenTodayForCode(env.DB, loggedCode, now);
-    const { uaClass, isHuman } = classifyClick({
-      userAgent: request.headers.get("User-Agent"),
-      method: request.method,
-      asn,
-      secondsSinceFirstSeenToday,
-    });
+      const secondsSinceFirstSeenToday = await secondsSinceFirstSeenTodayForCode(env.DB, loggedCode, now);
+      const { uaClass, isHuman } = classifyClick({
+        userAgent: request.headers.get("User-Agent"),
+        method: request.method,
+        asn,
+        secondsSinceFirstSeenToday,
+      });
 
-    await env.DB.prepare(
-      "INSERT INTO link_clicks (code, clicked_at, country, colo, asn, ua_class, is_human) VALUES (?, ?, ?, ?, ?, ?, ?)"
-    )
-      .bind(loggedCode, now.toISOString(), country, colo, asn, uaClass, isHuman ? 1 : 0)
-      .run();
+      await env.DB.prepare(
+        "INSERT INTO link_clicks (code, clicked_at, country, colo, asn, ua_class, is_human) VALUES (?, ?, ?, ?, ?, ?, ?)"
+      )
+        .bind(loggedCode, now.toISOString(), country, colo, asn, uaClass, isHuman ? 1 : 0)
+        .run();
+    }
   } catch {
     // swallow -- see function comment above
   }
@@ -253,4 +259,32 @@ export async function handleTrackedLink(url: URL, request: Request, env: Env): P
   const destUrl = new URL(destination, "https://deadline-radar.com/");
   destUrl.searchParams.set("src", code);
   return new Response(null, { status: 302, headers: { Location: destUrl.toString() } });
+}
+
+/**
+ * Orchestrator directive (2026-09-25): the MT Society of CPAs eConnect
+ * banner/advertorial link points here so clicks are countable exactly. One
+ * D1 row per click, timestamp only (migration 0080): no IP, UA or referrer in
+ * the click log. Moved out of index.ts's fetch preamble (TL-12) so the
+ * rate-limit and dispatch gates can see it; same per-IP limiter as
+ * handleTrackedLink, same "still redirect, skip the row" over-limit posture.
+ * Wrapped in try/catch: a logging failure must never break the redirect.
+ */
+export async function handleMtcpaClick(env: Env, ip: string): Promise<Response> {
+  try {
+    if (await checkRateLimit(env.DB, ip, "tracked_link_click", RATE_LIMIT_TRACKED_LINK_CLICK)) {
+      await env.DB.prepare("INSERT INTO mtcpa_click_log (clicked_at) VALUES (?)")
+        .bind(new Date().toISOString())
+        .run();
+    }
+  } catch {
+    // swallow -- see comment above
+  }
+  return new Response(null, {
+    status: 302,
+    headers: {
+      Location: "https://deadline-radar.com/?utm_source=mtcpa&utm_medium=newsletter&utm_campaign=econnect",
+      "Cache-Control": "no-store",
+    },
+  });
 }

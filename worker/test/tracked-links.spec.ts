@@ -1,6 +1,6 @@
 import { env, SELF } from "cloudflare:test";
-import { describe, expect, it } from "vitest";
-import { classifyClick, EXTERNAL_LINK_SRC_VALUES, EXTERNAL_TRACKED_LINK_DESTINATIONS, TRACKED_LINK_CODES } from "../src/tracked_links";
+import { beforeEach, describe, expect, it } from "vitest";
+import { classifyClick, EXTERNAL_LINK_SRC_VALUES, EXTERNAL_TRACKED_LINK_DESTINATIONS, RATE_LIMIT_TRACKED_LINK_CLICK, TRACKED_LINK_CODES } from "../src/tracked_links";
 import { ATTRIBUTION_SRC_ALLOWLIST } from "../src/validation";
 
 type ClickRow = {
@@ -26,6 +26,13 @@ async function countClicks(code?: string): Promise<number> {
 }
 
 describe("GET /r/:code -- tracked outreach short links", () => {
+  // TL-12: these tests predate the per-IP click limiter and mostly share one
+  // (absent -> 0.0.0.0) IP; they test classification, not limiting, so each
+  // starts with an empty limiter bucket. The limiter has its own describe below.
+  beforeEach(async () => {
+    await env.DB.prepare("DELETE FROM rate_limit_hits WHERE bucket = 'tracked_link_click'").run();
+  });
+
   // ATTR-10 (AuditLab, 2026-11-13): the redirect appends ?src=<code>, and the
   // landing page's beacon (and /api/attr) drop any src off the attribution
   // allowlist -- so a code missing there loses the attribution row and the
@@ -346,5 +353,48 @@ describe("classifyClick (unit)", () => {
   it("a null/unknown ASN never matches the scanner set", () => {
     const result = classifyClick({ userAgent: "Mozilla/5.0", method: "GET", asn: null, secondsSinceFirstSeenToday: 3600 });
     expect(result).toEqual({ uaClass: "browser", isHuman: true });
+  });
+});
+
+// TL-12 (AuditLab, MED, 2026-12-07): /security/ says every write endpoint is
+// rate-limited; /r/<code> and /go/mtcpa wrote one D1 row per request with no
+// limiter. Over the per-IP limit the visitor still gets the same redirect,
+// only the log row is skipped. A different IP is unaffected.
+describe("TL-12: per-IP limiter on the click endpoints", () => {
+  const max = RATE_LIMIT_TRACKED_LINK_CLICK.max;
+  const code = [...TRACKED_LINK_CODES.keys()][0];
+
+  it(`/r/<code>: click ${max + 1} from one IP still 302s to the same place but logs no row; another IP still logs`, async () => {
+    const hit = (ip: string) =>
+      SELF.fetch(`https://deadline-radar.com/r/${code}`, { headers: { "cf-connecting-ip": ip }, redirect: "manual" });
+    const before = await countClicks(code);
+    let firstLocation: string | null = null;
+    for (let i = 0; i < max; i++) {
+      const r = await hit("198.51.100.120");
+      expect(r.status).toBe(302);
+      firstLocation ??= r.headers.get("Location");
+    }
+    expect(await countClicks(code)).toBe(before + max);
+    const over = await hit("198.51.100.120");
+    expect(over.status).toBe(302);
+    expect(over.headers.get("Location")).toBe(firstLocation);
+    expect(await countClicks(code)).toBe(before + max);
+    await hit("198.51.100.121");
+    expect(await countClicks(code)).toBe(before + max + 1);
+  });
+
+  it(`/go/mtcpa: click ${max + 1} from one IP still 302s but logs no row`, async () => {
+    const rows = async () => (await env.DB.prepare("SELECT COUNT(*) AS n FROM mtcpa_click_log").first<{ n: number }>())!.n;
+    const hit = () =>
+      SELF.fetch("https://deadline-radar.com/go/mtcpa", { headers: { "cf-connecting-ip": "198.51.100.130" }, redirect: "manual" });
+    const before = await rows();
+    for (let i = 0; i < max; i++) expect((await hit()).status).toBe(302);
+    expect(await rows()).toBe(before + max);
+    const over = await hit();
+    expect(over.status).toBe(302);
+    expect(over.headers.get("Location")).toBe(
+      "https://deadline-radar.com/?utm_source=mtcpa&utm_medium=newsletter&utm_campaign=econnect"
+    );
+    expect(await rows()).toBe(before + max);
   });
 });
