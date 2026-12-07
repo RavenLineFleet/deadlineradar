@@ -9213,6 +9213,89 @@ def check_retention_coverage(repo_root: Path) -> list[str]:
         and _descends_from_firms(table, set())
     )
 
+    # RETAIN-11 (AuditLab, MED, 2026-12-07): every arm above is keyed on
+    # firm_id or a REFERENCES edge, so a table that identifies a PERSON by
+    # email / phone / IP (or by a bare, FK-less subscriber_id) was invisible
+    # to this gate: 10 such tables, incl. plaintext phone numbers + consent
+    # IPs, had no eraser at all. Population = every migration table with an
+    # identifying column that is not itself firm-scoped / an anchor / already
+    # transitively covered. Each must be erased (store.ts's
+    # EMAIL_KEYED_SUBSCRIBER_TABLES, or a subscriber/member registry) or sit
+    # in the retained_identifying allowlist below with a basis this gate CHECKS:
+    #   suppression  -> the cited privacy sentence must be in generate.py
+    #   ttl_purged   -> a `DELETE FROM <t>` must exist in worker/src
+    #   no_writer    -> no `INSERT INTO <t>` may exist in worker/src
+    #   independent  -> a separate public signup, not account data; the
+    #                   reason is recorded, nothing mechanical to check
+    retained_identifying = {
+        "email_deliverability_events": ("suppression", "retain a suppressed record of your address"),
+        "newsletter_subscribers": ("suppression", "retain a suppressed record of your address"),
+        "rate_limit_hits": ("ttl_purged", "per-visitor rate-limit rows, daily cleanup deletes anything older than 24 hours"),
+        "drip_course_enrollments": ("independent", "public email-course signup, not tied to a firm account; own opt-out"),
+        "feature_idea_notify_signups": ("independent", "public 'notify me' signup, not tied to a firm account; own unsubscribe"),
+        "firm_leads": ("independent", "public lead form; converted_at is never set, so no row is linked to an account"),
+        "individual_accounts": ("no_writer", "individual product not built; table empty by construction"),
+        "individual_cpe_entries": ("no_writer", "individual product not built; table empty by construction"),
+        "individual_mobility_completions": ("no_writer", "individual product not built; table empty by construction"),
+    }
+    identifying_col_re = re.compile(
+        r"^(?:email|\w+_email|email_normalized|\w+_email_normalized|phone|phone_number|\w+_phone(?:_number)?"
+        r"|ip|ip_address|\w+_ip|subscriber_id|member_id)$"
+    )
+    table_cols: dict[str, set[str]] = {}
+    for sql_file in sorted(migrations_dir.glob("*.sql")):
+        sql_text = re.sub(r"--[^\n]*", "", sql_file.read_text(encoding="utf-8"))
+        for name, body in table_block_re.findall(sql_text):
+            for piece in body.split(","):
+                cm = re.match(r"\s*(\w+)\s", piece)
+                if cm:
+                    table_cols.setdefault(name, set()).add(cm.group(1))
+        for name, col in re.findall(r"ALTER TABLE\s+(\w+)\s+ADD\s+(?:COLUMN\s+)?(\w+)", sql_text):
+            table_cols.setdefault(name, set()).add(col)
+    ekm = re.search(r"EMAIL_KEYED_SUBSCRIBER_TABLES\s*=\s*\[([\s\S]*?)\]\s*as const", store_src)
+    email_keyed_registry = dict(re.findall(r'\[\s*"(\w+)"\s*,\s*"(\w+)"\s*\]', ekm.group(0))) if ekm else {}
+    worker_src_text = "\n".join(
+        f.read_text(encoding="utf-8") for f in sorted((repo_root / "worker" / "src").glob("*.ts"))
+    )
+    generate_py = repo_root / "generate.py"
+    generate_text = " ".join(generate_py.read_text(encoding="utf-8").split()) if generate_py.exists() else ""
+    identifying_population = sorted(
+        t for t, cols in table_cols.items()
+        if any(identifying_col_re.match(c) for c in cols)
+        and t not in in_migrations and t not in anchors and t not in deliberately_excluded
+        and not _descends_from_firms(t, set())
+    )
+    identifying_errors: list[str] = []
+    uncovered_identifying = [
+        t for t in identifying_population if t not in email_keyed_registry and t not in retained_identifying
+    ]
+    if uncovered_identifying:
+        identifying_errors.append(
+            "[RETAIN] table(s) identifying a person (email/phone/IP/subscriber_id/member_id column) that no "
+            "hardDeleteExpiredFirms() registry erases and the retained_identifying allowlist (check_retention_coverage) doesn't justify -- a deleted "
+            f"firm's people survive here forever: {', '.join(uncovered_identifying)}"
+        )
+    for t, col in sorted(email_keyed_registry.items()):
+        if col not in table_cols.get(t, set()):
+            identifying_errors.append(f"[RETAIN] EMAIL_KEYED_SUBSCRIBER_TABLES names {t}.{col}, which no migration creates")
+    if email_keyed_registry and "eraseEmailKeyedSubscriberRows(" not in hard_delete_body:
+        identifying_errors.append(
+            "[RETAIN] hardDeleteExpiredFirms() never calls eraseEmailKeyedSubscriberRows() -- EMAIL_KEYED_SUBSCRIBER_TABLES is dead"
+        )
+    for t, (basis, why) in sorted(retained_identifying.items()):
+        if t not in identifying_population:
+            identifying_errors.append(f"[RETAIN] retained_identifying entry {t} is stale (not an uncovered identifying table)")
+        elif t in email_keyed_registry:
+            identifying_errors.append(f"[RETAIN] {t} is both erased and retained -- pick one")
+        elif basis == "suppression" and why not in generate_text:
+            identifying_errors.append(f"[RETAIN] {t} retained as suppression, but the privacy sentence '{why}' is not in generate.py")
+        elif basis == "ttl_purged" and not re.search(rf"DELETE FROM\s+{t}\b", worker_src_text):
+            identifying_errors.append(f"[RETAIN] {t} retained as ttl_purged, but worker/src has no DELETE FROM {t}")
+        elif basis == "no_writer" and re.search(rf"INSERT\s+(?:OR\s+\w+\s+)?INTO\s+{t}\b", worker_src_text):
+            identifying_errors.append(f"[RETAIN] {t} retained as no_writer, but worker/src now INSERTs into it -- decide its erasure")
+        elif basis not in ("suppression", "ttl_purged", "no_writer", "independent"):
+            identifying_errors.append(f"[RETAIN] {t} has unknown retention basis {basis!r}")
+
     errors = []
     if missing:
         errors.append(
@@ -9234,6 +9317,7 @@ def check_retention_coverage(repo_root: Path) -> list[str]:
             "a foreign key, and not covered by SUBSCRIBER_SCOPED_NO_FIRM_ID_TABLES or "
             f"FIRM_MEMBER_SCOPED_NO_FIRM_ID_TABLES -- a deleted firm's rows here survive forever: {', '.join(transitive_gap)}"
         )
+    errors += identifying_errors
     return errors
 
 

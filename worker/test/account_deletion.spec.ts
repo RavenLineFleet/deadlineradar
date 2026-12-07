@@ -560,6 +560,51 @@ describe("store.hardDeleteExpiredFirms", () => {
     expect(backupCodesAfter).toBeNull();
   });
 
+  // RETAIN-11 (AuditLab, MED, 2026-12-07): phone verifications (plaintext
+  // phone_number + consent_ip) and magic-link tokens are keyed by email, not
+  // firm_id/subscriber_id, so the purge never reached them. Proves they are
+  // erased for the purged firm's staff (incl. a mixed-case stored email), and
+  // that the SAME person still on another live firm's roster keeps theirs.
+  it("RETAIN-11: erases email-keyed phone verifications and login tokens, but not for an email still on another firm's roster", async () => {
+    const firmId = await deletedFirm(31);
+    const stamp = `${Date.now()}-${Math.random()}`;
+    const goneEmail = `Retain11-Gone-${stamp}@Example.com`;
+    const sharedEmail = `retain11-shared-${stamp}@example.com`;
+    for (const email of [goneEmail, sharedEmail]) {
+      await store.addPending(env.DB, {
+        email, stateSlug: "georgia", deadlineFields: {}, firstName: null,
+        deadlineSource: store.DEADLINE_SOURCE_USER, userDeadline: "2027-01-01",
+        firmId, staffLabel: "Retain11 Staffer", skipConfirmation: true,
+      });
+    }
+    const liveFirm = await store.createFirm(env.DB, { name: "Retain11 Live LLC", adminEmail: `retain11-live-${stamp}@example.com` });
+    await store.addPending(env.DB, {
+      email: sharedEmail, stateSlug: "georgia", deadlineFields: {}, firstName: null,
+      deadlineSource: store.DEADLINE_SOURCE_USER, userDeadline: "2027-01-01",
+      firmId: liveFirm.id, staffLabel: "Retain11 Shared", skipConfirmation: true,
+    });
+    for (const email of [goneEmail, sharedEmail]) {
+      await store.createPhoneVerification(env.DB, store.normalizeEmail(email), "+15555550100", "codehash", "v1", "203.0.113.7");
+      await store.createSubscriberLoginToken(env.DB, email);
+      await store.createSubscriberSession(env.DB, store.normalizeEmail(email));
+    }
+    const goneSub = await env.DB.prepare("SELECT id FROM subscribers WHERE firm_id = ?1 AND email = ?2").bind(firmId, goneEmail).first<{ id: string }>();
+    await store.logSilentDrop(env.DB, goneSub!.id, goneEmail, "georgia", "no_computable_deadline");
+    const count = async (table: string, col: string, email: string) =>
+      (await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE ${col} = ?1`).bind(store.normalizeEmail(email)).first<{ n: number }>())!.n;
+    for (const [table, col] of store.EMAIL_KEYED_SUBSCRIBER_TABLES) {
+      expect(await count(table, col, goneEmail), `${table} seeded`).toBeGreaterThan(0);
+    }
+
+    expect(await store.hardDeleteExpiredFirms(env.DB, env.DOCUMENTS, new Date())).toContain(firmId);
+
+    for (const [table, col] of store.EMAIL_KEYED_SUBSCRIBER_TABLES) {
+      expect(await count(table, col, goneEmail), `${table} erased for the purged roster`).toBe(0);
+      expect(await count(table, col, sharedEmail), `${table} kept for an email still on a live roster`).toBeGreaterThan(0);
+    }
+    expect(await env.DB.prepare("SELECT 1 FROM silent_drop_log WHERE subscriber_id = ?1").bind(goneSub!.id).first(), "silent_drop_log erased").toBeNull();
+  });
+
   // RETAIN-4 (AuditLab, HIGH, 2026-10-02): stripe_webhook_events.firm_id is
   // an enforced FK into firms(id) with no ON DELETE action, and the table
   // is deliberately retained (never deleted) as a raw Stripe idempotency/

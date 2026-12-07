@@ -2507,14 +2507,17 @@ export async function resetDemoFirmToCleanState(
   const reservedEmails = DEMO_ROSTER_IDENTITIES.map((d) => d.email);
   const placeholders = reservedEmails.map((_, i) => `?${i + 2}`).join(", ");
   const extras = await db
-    .prepare(`SELECT id FROM subscribers WHERE firm_id = ?1 AND email NOT IN (${placeholders})`)
+    .prepare(`SELECT id, email FROM subscribers WHERE firm_id = ?1 AND email NOT IN (${placeholders})`)
     .bind(firm.id, ...reservedEmails)
-    .all<{ id: string }>();
+    .all<{ id: string; email: string }>();
   const extraIds = (extras.results ?? []).map((r) => r.id);
   for (const id of extraIds) {
     await db.prepare(`DELETE FROM cpe_entries WHERE firm_id = ?1 AND subscriber_id = ?2`).bind(firm.id, id).run();
     await db.prepare(`DELETE FROM subscribers WHERE firm_id = ?1 AND id = ?2`).bind(firm.id, id).run();
   }
+  // RETAIN-11: same email-keyed erasure as the firm purge, for the visitor
+  // rows this hard-deletes.
+  await eraseEmailKeyedSubscriberRows(db, (extras.results ?? []).map((r) => r.email));
 
   const wiped = await db.prepare(`DELETE FROM cpe_entries WHERE firm_id = ?1`).bind(firm.id).run();
 
@@ -2746,6 +2749,11 @@ export const SUBSCRIBER_SCOPED_NO_FIRM_ID_TABLES = [
   // no foreign key, so leaving it would orphan rows rather than abort the
   // purge, but it's still per-subscriber data the erasure promise covers.
   "reminder_claims",
+  // RETAIN-11 (found while widening the gate, 2026-12-07): silent_drop_log
+  // keys on subscriber_id with NO foreign key (plus an email snapshot), so
+  // the REFERENCES-graph arm of the retention gate never saw it, and
+  // nothing ever deleted it.
+  "silent_drop_log",
 ] as const;
 
 /**
@@ -2761,6 +2769,50 @@ export const SUBSCRIBER_SCOPED_NO_FIRM_ID_TABLES = [
  * remembered to name.
  */
 export const FIRM_MEMBER_SCOPED_NO_FIRM_ID_TABLES = ["firm_member_backup_codes"] as const;
+
+/**
+ * RETAIN-11 (AuditLab, MED, 2026-12-07): per-subscriber account data keyed
+ * by a NORMALIZED EMAIL, not by firm_id / member_id / subscriber_id, so none
+ * of the three registries above can reach it. Left alone, a purged firm's
+ * staff kept their plaintext phone number + consent IP (phone verifications)
+ * and their magic-link rows (login tokens) forever, against the Terms'
+ * "permanently erased 30 days later". Erased by eraseEmailKeyedSubscriberRows()
+ * using the emails captured BEFORE the subscribers DELETE (after it, nothing
+ * links these rows to the firm any more). Each entry: [table, email column].
+ * preship_gate.py's check_retention_coverage() requires every migration
+ * table with an email/phone column to be in this registry or in its own
+ * explicit retained-table allowlist.
+ */
+export const EMAIL_KEYED_SUBSCRIBER_TABLES = [
+  ["subscriber_phone_verifications", "subscriber_email_normalized"],
+  ["subscriber_login_tokens", "email_normalized"],
+  // Expiry-purged (14-day TTL) already, but a purged person's live session
+  // is account data too; erase it now rather than up to 14 days later.
+  ["subscriber_sessions", "email_normalized"],
+] as const;
+
+/**
+ * Erase the EMAIL_KEYED_SUBSCRIBER_TABLES rows for the given (raw) emails.
+ * Runs AFTER the caller has deleted the subscribers rows: an email that is
+ * still on some OTHER subscribers row (the same person on another firm's
+ * roster) keeps its rows, since they're that live account's data, not the
+ * erased one's. Emails are normalized the same way the writers normalize
+ * them (normalizeEmail), and the surviving-row check compares on the same
+ * normalization.
+ */
+export async function eraseEmailKeyedSubscriberRows(db: D1Database, rawEmails: string[]): Promise<void> {
+  const emails = [...new Set(rawEmails.map(normalizeEmail).filter((e) => e.length > 0))];
+  for (const email of emails) {
+    const stillOnARoster = await db
+      .prepare(`SELECT 1 AS x FROM subscribers WHERE LOWER(TRIM(email)) = ?1 LIMIT 1`)
+      .bind(email)
+      .first<{ x: number }>();
+    if (stillOnARoster) continue;
+    for (const [table, column] of EMAIL_KEYED_SUBSCRIBER_TABLES) {
+      await db.prepare(`DELETE FROM ${table} WHERE ${column} = ?1`).bind(email).run();
+    }
+  }
+}
 
 export async function hardDeleteExpiredFirms(
   db: D1Database, bucket: R2Bucket, asOf: Date, graceDays = 30, staleAlertDays = 35
@@ -2835,7 +2887,14 @@ export async function hardDeleteExpiredFirms(
           .bind(firmId)
           .run();
       }
+      // RETAIN-11: capture the roster's emails BEFORE the subscribers DELETE
+      // -- afterwards nothing ties the email-keyed rows to this firm.
+      const { results: rosterEmails } = await db
+        .prepare(`SELECT email FROM subscribers WHERE firm_id = ?1`)
+        .bind(firmId)
+        .all<{ email: string }>();
       await db.prepare(`DELETE FROM subscribers WHERE firm_id = ?1`).bind(firmId).run();
+      await eraseEmailKeyedSubscriberRows(db, (rosterEmails ?? []).map((r) => r.email));
       // RETAIN-4 (AuditLab, HIGH, 2026-10-02): stripe_webhook_events is
       // deliberately RETAINED (migration 0018's own comment -- a raw
       // Stripe idempotency/audit ledger; erasing it could let a late-
