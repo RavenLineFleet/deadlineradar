@@ -3485,8 +3485,9 @@ def check_rule_change_monitoring_currency(repo_root: Path) -> list[str]:
     unrelated fixes hostage to their uptime") no longer applies to the
     ACTUAL failure mode: the sync step (scripts/sync_rule_change_coverage_stats.py)
     silently not running is fixable from inside this repo in minutes -- the
-    same bar every other hard gate here already uses (BADGE-1's own
-    promotion of cpe_hours_staleness_check.py is the direct precedent).
+    bar BADGE-1's promotion used (its promotion of
+    cpe_hours_staleness_check.py is the direct precedent; GATE-157: not a
+    bar every hard gate here meets -- SECHDR-2 blocks on a live fetch).
     DiffLab's real uptime still isn't checkable from here and stays outside
     this gate's scope entirely -- this only ever asks "is the LOCAL file
     stale," the same question the advisory always asked; only the severity
@@ -9278,9 +9279,49 @@ def check_retention_coverage(repo_root: Path) -> list[str]:
     for t, col in sorted(email_keyed_registry.items()):
         if col not in table_cols.get(t, set()):
             identifying_errors.append(f"[RETAIN] EMAIL_KEYED_SUBSCRIBER_TABLES names {t}.{col}, which no migration creates")
-    if email_keyed_registry and "eraseEmailKeyedSubscriberRows(" not in hard_delete_body:
+    # RETAIN-12 (AuditLab, MED, 2026-12-07): membership in a registry is not
+    # erasure on every hard-delete path. The demo reset hard-deleted roster
+    # rows without the SUBSCRIBER_SCOPED loop, so silent_drop_log kept a real
+    # email while this arm (then: one assertion on hardDeleteExpiredFirms)
+    # stayed green. The set of paths is DERIVED from store.ts's
+    # `DELETE FROM subscribers` call sites, so a third path can't land
+    # unasserted: each enclosing function must run the subscriber-scoped
+    # registry loop BEFORE its first subscribers DELETE (after it the
+    # subscriber_id rows are unreachable) and eraseEmailKeyedSubscriberRows()
+    # AFTER it (its surviving-row guard needs the rows gone).
+    store_code = re.sub(r"/\*[\s\S]*?\*/|//[^\n]*", lambda c: re.sub(r"[^\n]", " ", c.group(0)), store_src)
+    roster_delete_fns: dict[str, str] = {}
+    for dm in re.finditer(r"DELETE FROM subscribers\b", store_code):
+        fn_heads = list(re.finditer(r"\n(?:export )?(?:async )?function (\w+)\s*\(", store_code[: dm.start()]))
+        if not fn_heads:
+            identifying_errors.append("[RETAIN] a `DELETE FROM subscribers` in store.ts sits outside any function")
+            continue
+        fn_name = fn_heads[-1].group(1)
+        fb = re.search(rf"\n(?:export )?(?:async )?function {fn_name}\s*\([\s\S]*?\n}}\n", store_code)
+        roster_delete_fns[fn_name] = fb.group(0) if fb else ""
+    if not roster_delete_fns:
+        identifying_errors.append("[RETAIN] found ZERO `DELETE FROM subscribers` in store.ts -- the hard-delete path arm is measuring nothing")
+    for fn_name, fn_body in sorted(roster_delete_fns.items()):
+        first_delete = re.search(r"DELETE FROM subscribers\b", fn_body)
+        cut = first_delete.start() if first_delete else 0
+        if not re.search(r"for\s*\(\s*const\s+\w+\s+of\s+SUBSCRIBER_SCOPED_NO_FIRM_ID_TABLES\s*\)", fn_body[:cut]):
+            identifying_errors.append(
+                f"[RETAIN] {fn_name}() hard-deletes subscribers rows without first iterating SUBSCRIBER_SCOPED_NO_FIRM_ID_TABLES "
+                "-- their subscriber_id rows (silent_drop_log's email snapshot) become unreachable forever"
+            )
+        if email_keyed_registry and "eraseEmailKeyedSubscriberRows(" not in fn_body[cut:]:
+            identifying_errors.append(
+                f"[RETAIN] {fn_name}() hard-deletes subscribers rows but never calls eraseEmailKeyedSubscriberRows() after it "
+                "-- the deleted people's EMAIL_KEYED_SUBSCRIBER_TABLES rows survive"
+            )
+    if "hardDeleteExpiredFirms" not in roster_delete_fns:
+        identifying_errors.append("[RETAIN] hardDeleteExpiredFirms() no longer deletes subscribers rows -- the firm purge arm is unmeasured")
+    # RETAIN-12 review note: firm_leads' "independent" justification is a
+    # factual claim ("converted_at is never set") -- assert it, don't trust it.
+    if "firm_leads" in retained_identifying and re.search(r"UPDATE\s+firm_leads\b|SET\s+converted_at\b", worker_src_text):
         identifying_errors.append(
-            "[RETAIN] hardDeleteExpiredFirms() never calls eraseEmailKeyedSubscriberRows() -- EMAIL_KEYED_SUBSCRIBER_TABLES is dead"
+            "[RETAIN] firm_leads is retained as independent because converted_at is never set, but worker/src now "
+            "UPDATEs firm_leads / sets converted_at -- a lead can link to an account; decide its erasure"
         )
     for t, (basis, why) in sorted(retained_identifying.items()):
         if t not in identifying_population:
@@ -10673,7 +10714,9 @@ def check_origin_check_coverage(repo_root: Path) -> list[str]:
 
 # AuditLab AUTH-1 (LOW, 2026-08-28): the CSRF-origin gate above covers every
 # write-dispatched handler but selects on POST/PATCH/DELETE/PUT, so a GET
-# handler is invisible to it -- as it is to every other gate in this file.
+# handler is invisible to it -- as it was, when this was written, to every
+# other gate in this file (GATE-157: CSRF-4 below now also selects GET
+# dispatches).
 # Read routes are the whole of charter scope #1's data-leak surface, so the
 # one route class with no coverage assertion is the class where a miss
 # leaks rather than mutates. Seeded with the 3 handlers AuditLab's own live

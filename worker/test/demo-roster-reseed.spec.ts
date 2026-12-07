@@ -292,6 +292,58 @@ describe("resetDemoFirmToCleanState", () => {
     }
   });
 
+  // RETAIN-12 (AuditLab, MED, 2026-12-07): runReminderPass writes
+  // silent_drop_log (with an email snapshot) for a demo visitor before the
+  // demo_locked send skip, and that table keys on a bare subscriber_id. The
+  // demo reset hard-deletes the visitor's subscribers row, so it must erase
+  // the whole SUBSCRIBER_SCOPED_NO_FIRM_ID_TABLES registry first, or the
+  // snapshot outlives every later purge.
+  it("RETAIN-12: erases the visitor's subscriber-scoped registry rows (silent_drop_log's email snapshot included), not a reserved member's", async () => {
+    const firmId = await makeDemoFirm("retain12");
+    await store.reseedDemoFirmRosterIfBelowFloor(env.DB);
+    await store.addPending(env.DB, {
+      email: "visitor.retain12@demo.deadline-radar.com",
+      stateSlug: "ohio",
+      deadlineFields: { license_type_id: "oh-individual" },
+      firstName: "Visitor",
+      firmId,
+      skipConfirmation: true,
+    });
+    const roster = await store.listFirmLicenses(env.DB, firmId);
+    const visitor = roster.find((r) => r.email === "visitor.retain12@demo.deadline-radar.com")!;
+    const jordan = roster.find((r) => r.email === "jordan.mitchell@demo.deadline-radar.com")!;
+    for (const sub of [visitor, jordan]) {
+      await store.logSilentDrop(env.DB, sub.id, sub.email, "ohio", "unknown_state");
+      await env.DB.prepare(
+        `INSERT INTO reminder_claims (subscriber_id, cycle, threshold_days, claimed_at) VALUES (?1, 1, 30, 0)`
+      ).bind(sub.id).run();
+      await env.DB.prepare(
+        `INSERT INTO sms_notified_thresholds (id, subscriber_id, threshold, notified_at) VALUES (?1, ?2, 30, '2026-12-01')`
+      ).bind(`smsnt-${sub.id}`, sub.id).run();
+    }
+
+    const result = await store.resetDemoFirmToCleanState(env.DB);
+    expect(result.removedSubscribers).toBe(1);
+
+    for (const table of store.SUBSCRIBER_SCOPED_NO_FIRM_ID_TABLES) {
+      const gone = await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE subscriber_id = ?1`).bind(visitor.id).first<{ n: number }>();
+      expect({ table, n: gone!.n }).toEqual({ table, n: 0 });
+    }
+    const snapshot = await env.DB.prepare(`SELECT COUNT(*) AS n FROM silent_drop_log WHERE email = ?1`)
+      .bind("visitor.retain12@demo.deadline-radar.com").first<{ n: number }>();
+    expect(snapshot!.n).toBe(0);
+    // The reserved member survives the reset, so its rows are its own live data.
+    for (const table of ["silent_drop_log", "reminder_claims", "sms_notified_thresholds"]) {
+      const kept = await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE subscriber_id = ?1`).bind(jordan.id).first<{ n: number }>();
+      expect({ table, n: kept!.n }).toEqual({ table, n: 1 });
+    }
+    // Teardown: sms_notified_thresholds references subscribers(id), so the
+    // suite's per-test subscribers cleanup would trip the FK on these.
+    for (const table of store.SUBSCRIBER_SCOPED_NO_FIRM_ID_TABLES) {
+      await env.DB.prepare(`DELETE FROM ${table} WHERE subscriber_id = ?1`).bind(jordan.id).run();
+    }
+  });
+
   it("no-ops cleanly when there is no demo firm at all", async () => {
     const result = await store.resetDemoFirmToCleanState(env.DB);
     expect(result).toEqual({

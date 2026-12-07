@@ -2513,6 +2513,14 @@ export async function resetDemoFirmToCleanState(
   const extraIds = (extras.results ?? []).map((r) => r.id);
   for (const id of extraIds) {
     await db.prepare(`DELETE FROM cpe_entries WHERE firm_id = ?1 AND subscriber_id = ?2`).bind(firm.id, id).run();
+    // RETAIN-12 (AuditLab, MED, 2026-12-07): the same subscriber-scoped
+    // registry the firm purge erases. These tables key on a bare
+    // subscriber_id (no FK), so once the subscribers row below is gone no
+    // later purge can find them -- silent_drop_log's email snapshot was
+    // kept forever. Must run BEFORE the subscribers DELETE.
+    for (const table of SUBSCRIBER_SCOPED_NO_FIRM_ID_TABLES) {
+      await db.prepare(`DELETE FROM ${table} WHERE subscriber_id = ?1`).bind(id).run();
+    }
     await db.prepare(`DELETE FROM subscribers WHERE firm_id = ?1 AND id = ?2`).bind(firm.id, id).run();
   }
   // RETAIN-11: same email-keyed erasure as the firm purge, for the visitor
@@ -2799,6 +2807,12 @@ export const EMAIL_KEYED_SUBSCRIBER_TABLES = [
  * erased one's. Emails are normalized the same way the writers normalize
  * them (normalizeEmail), and the surviving-row check compares on the same
  * normalization.
+ *
+ * Bound (AuditLab, RETAIN-11 review): the guard's SQL LOWER() is ASCII-only
+ * while JS toLowerCase() is Unicode-aware. They agree only because
+ * validation.ts's EMAIL_RE admits ASCII-only addresses. If EMAIL_RE is ever
+ * widened (IDN / non-ASCII local parts), this guard misses a live account
+ * and over-erases its sessions and phone verification -- fix the guard first.
  */
 export async function eraseEmailKeyedSubscriberRows(db: D1Database, rawEmails: string[]): Promise<void> {
   const emails = [...new Set(rawEmails.map(normalizeEmail).filter((e) => e.length > 0))];
