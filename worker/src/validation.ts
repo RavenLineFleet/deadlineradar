@@ -1232,12 +1232,22 @@ const TURNSTILE_TIMEOUT_MS = 5000; // server.py:113 `timeout=5`
  * (`unavailable`, release it, exactly the STALE-105 move). Still fail-closed:
  * only `ok` lets a request through. `unavailable` = siteverify unreachable,
  * timed out (TURNSTILE_TIMEOUT_MS), non-2xx, unparseable, or reporting
- * Cloudflare's own `internal-error`. A caller cannot force any of these, so
+ * one of TURNSTILE_OUR_FAULT_CODES with no caller-token code beside it. A caller cannot force any of these, so
  * releasing on them is not attacker-triggerable. An expired or reused token
  * (`timeout-or-duplicate`) is deliberately `rejected`: a bot can mint and sit
  * on tokens, so that refusal keeps its charge.
  */
 export type TurnstileOutcome = "ok" | "rejected" | "unavailable";
+
+// AuditLab RL-15 residual (LOW, 2026-12-08): Cloudflare's documented
+// siteverify codes that mean OUR side is wrong (secret expired/invalid,
+// request malformed, Cloudflare internal error). Retrying cannot help the
+// caller, so these release the slot. `bad-request` cannot be steered by a
+// caller's token: the body is ours, and an oversized token is refused
+// before the fetch (TURNSTILE_MAX_TOKEN_LEN, Cloudflare's documented cap).
+const TURNSTILE_OUR_FAULT_CODES = new Set(["internal-error", "invalid-input-secret", "bad-request"]);
+const TURNSTILE_CALLER_CODES = new Set(["invalid-input-response", "timeout-or-duplicate"]);
+const TURNSTILE_MAX_TOKEN_LEN = 2048;
 
 export async function checkTurnstile(
   token: string | undefined,
@@ -1246,6 +1256,7 @@ export async function checkTurnstile(
 ): Promise<TurnstileOutcome> {
   if (!secret) return "ok"; // fallback for an environment without the secret set (not current prod)
   if (!token) return allowMissingToken ? "ok" : "rejected";
+  if (token.length > TURNSTILE_MAX_TOKEN_LEN) return "rejected";
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), TURNSTILE_TIMEOUT_MS);
   try {
@@ -1255,7 +1266,9 @@ export async function checkTurnstile(
     const result = (await resp.json()) as { success?: boolean; "error-codes"?: unknown };
     if (result.success === true) return "ok";
     const codes = Array.isArray(result["error-codes"]) ? result["error-codes"] : [];
-    return codes.includes("internal-error") ? "unavailable" : "rejected";
+    // A code that blames the caller's token always wins: keep the charge.
+    if (codes.some((c) => TURNSTILE_CALLER_CODES.has(c as string))) return "rejected";
+    return codes.some((c) => TURNSTILE_OUR_FAULT_CODES.has(c as string)) ? "unavailable" : "rejected";
   } catch {
     // Fail CLOSED -- if Turnstile's API is unreachable (or times out),
     // treat it as an unverified request rather than silently letting it

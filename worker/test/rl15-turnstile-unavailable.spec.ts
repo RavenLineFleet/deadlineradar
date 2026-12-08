@@ -29,6 +29,23 @@ describe("checkTurnstile tri-state (RL-15)", () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(json({ success: false, "error-codes": ["internal-error"] }));
     expect(await checkTurnstile("t", "secret")).toBe("unavailable");
   });
+  it("unavailable on invalid-input-secret (our expired/invalid key) -- residual", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(json({ success: false, "error-codes": ["invalid-input-secret"] }));
+    expect(await checkTurnstile("t", "secret")).toBe("unavailable");
+  });
+  it("unavailable on bad-request (our malformed request) -- residual", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(json({ success: false, "error-codes": ["bad-request"] }));
+    expect(await checkTurnstile("t", "secret")).toBe("unavailable");
+  });
+  it("a caller-token code beside an our-fault code stays rejected", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(json({ success: false, "error-codes": ["bad-request", "invalid-input-response"] }));
+    expect(await checkTurnstile("t", "secret")).toBe("rejected");
+  });
+  it("an oversized token is rejected before any fetch", async () => {
+    const f = vi.spyOn(globalThis, "fetch").mockResolvedValue(json({ success: false, "error-codes": ["bad-request"] }));
+    expect(await checkTurnstile("x".repeat(2049), "secret")).toBe("rejected");
+    expect(f).not.toHaveBeenCalled();
+  });
   it("unavailable on a non-2xx siteverify response", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(json({ success: true }, 503));
     expect(await checkTurnstile("t", "secret")).toBe("unavailable");
