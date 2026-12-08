@@ -1478,6 +1478,13 @@ async function handleSubscribe(request: Request, env: Env, ip: string): Promise<
   const howHeardDetail = howHeard && HOW_HEARD_DETAIL_KEYS.has(howHeard) ? (form.how_heard_detail ?? null) : null;
 
   if (!isValidEmail(email)) {
+    // AuditLab RL-16 (LOW, 2026-12-08): a typo is a correction, not volume.
+    // Keeping the charge meant five typos from one (often shared office) IP
+    // got "Too many signups", which blames the wrong thing. Refund the slot:
+    // this branch has no side effect (no DB write, no Turnstile call, no
+    // email), so it is not a lever for abuse. Body-size, control-char and
+    // blocklist branches keep the charge on purpose (abuse-shaped input).
+    await releaseRateLimitHit(env.DB, ip, "subscribe");
     return errorPage(400, "That doesn't look like a valid email address.");
   }
   // Task #7 (2026-08-06): operator-managed blocklist, unconditional (unlike
@@ -1489,6 +1496,8 @@ async function handleSubscribe(request: Request, env: Env, ip: string): Promise<
     return errorPage(400, "We're not able to add that address right now.");
   }
   if (!SUPPORTED_STATE_SLUGS.has(stateSlug)) {
+    // AuditLab RL-16: same reasoning as the invalid-email branch above.
+    await releaseRateLimitHit(env.DB, ip, "subscribe");
     return errorPage(400, "Unsupported or missing state.");
   }
 
