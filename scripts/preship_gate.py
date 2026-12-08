@@ -9248,8 +9248,9 @@ def check_retention_coverage(repo_root: Path) -> list[str]:
         "individual_mobility_completions": ("no_writer", "individual product not built; table empty by construction"),
     }
     identifying_col_re = re.compile(
-        r"^(?:email|\w+_email|email_normalized|\w+_email_normalized|phone|phone_number|\w+_phone(?:_number)?"
-        r"|ip|ip_address|\w+_ip|subscriber_id|member_id)$"
+        # GATE-161: limbs cover every person-key spelling (attested_by_member_id, user_id, phone_e164 ...),
+        # not just the one spelling RETAIN-11 broke on.
+        r"^(?:\w*email\w*|\w*phone\w*|ip|ip_address|\w+_ip|\w*subscriber_id|\w*member_id|\w*user_id)$"
     )
     table_cols: dict[str, set[str]] = {}
     for sql_file in sorted(migrations_dir.glob("*.sql")):
