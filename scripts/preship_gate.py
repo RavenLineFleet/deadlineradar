@@ -4645,7 +4645,11 @@ _MIRROR_CITATION_EXCEPTIONS: dict[str, str] = {}
 def check_citations_are_primary(repo_root: Path) -> list[str]:
     """Enforce the published 'primary sources only as the citation of record' rule."""
     errors = []
-    for fname in ("cpa_deadlines.json", "cpe_hours.json", "reinstatement.json", "renewal_fees.json"):
+    # GATE-162 (AuditLab, 2026-12-08): ptin_federal.json added. It sat outside this
+    # list with a Cornell citation_url, i.e. an undeclared exception. Any new data/
+    # file that carries citation_url belongs here too.
+    for fname in ("cpa_deadlines.json", "cpe_hours.json", "reinstatement.json", "renewal_fees.json",
+                  "ptin_federal.json"):
         path = repo_root / "data" / fname
         if not path.exists():
             continue
