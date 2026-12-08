@@ -1225,28 +1225,55 @@ const TURNSTILE_TIMEOUT_MS = 5000; // server.py:113 `timeout=5`
  * grants access directly (e.g. password sign-in) with no such secondary
  * gate.
  */
-export async function verifyTurnstile(
+/**
+ * AuditLab RL-15 (MED, 2026-12-08): tri-state result, so a caller that already
+ * charged a rate-limit slot can tell "this request failed verification"
+ * (`rejected`, keep the charge) from "OUR verification dependency failed"
+ * (`unavailable`, release it, exactly the STALE-105 move). Still fail-closed:
+ * only `ok` lets a request through. `unavailable` = siteverify unreachable,
+ * timed out (TURNSTILE_TIMEOUT_MS), non-2xx, unparseable, or reporting
+ * Cloudflare's own `internal-error`. A caller cannot force any of these, so
+ * releasing on them is not attacker-triggerable. An expired or reused token
+ * (`timeout-or-duplicate`) is deliberately `rejected`: a bot can mint and sit
+ * on tokens, so that refusal keeps its charge.
+ */
+export type TurnstileOutcome = "ok" | "rejected" | "unavailable";
+
+export async function checkTurnstile(
   token: string | undefined,
   secret: string | undefined,
   allowMissingToken = false
-): Promise<boolean> {
-  if (!secret) return true; // fallback for an environment without the secret set (not current prod)
-  if (!token) return allowMissingToken;
+): Promise<TurnstileOutcome> {
+  if (!secret) return "ok"; // fallback for an environment without the secret set (not current prod)
+  if (!token) return allowMissingToken ? "ok" : "rejected";
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), TURNSTILE_TIMEOUT_MS);
   try {
     const body = new URLSearchParams({ secret, response: token });
     const resp = await fetch(TURNSTILE_VERIFY_URL, { method: "POST", body, signal: controller.signal });
-    const result = (await resp.json()) as { success?: boolean };
-    return Boolean(result.success);
+    if (!resp.ok) return "unavailable";
+    const result = (await resp.json()) as { success?: boolean; "error-codes"?: unknown };
+    if (result.success === true) return "ok";
+    const codes = Array.isArray(result["error-codes"]) ? result["error-codes"] : [];
+    return codes.includes("internal-error") ? "unavailable" : "rejected";
   } catch {
     // Fail CLOSED -- if Turnstile's API is unreachable (or times out),
     // treat it as an unverified request rather than silently letting it
-    // through. Matches server.py:116-119's except clause.
-    return false;
+    // through. Matches server.py:116-119's except clause. `unavailable`
+    // still refuses; it only tells the caller the refusal is ours.
+    return "unavailable";
   } finally {
     clearTimeout(timeoutId);
   }
+}
+
+/** Boolean form of checkTurnstile(): true only for `ok`. */
+export async function verifyTurnstile(
+  token: string | undefined,
+  secret: string | undefined,
+  allowMissingToken = false
+): Promise<boolean> {
+  return (await checkTurnstile(token, secret, allowMissingToken)) === "ok";
 }
 
 // CPE certificate auto-fill (roadmap #96/#157/#115, 2026-10-13). See

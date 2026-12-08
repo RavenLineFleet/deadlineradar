@@ -166,7 +166,7 @@ import {
   sanitizeFreeText,
   strictParseInt,
   parseStrictIsoDate,
-  verifyTurnstile,
+  checkTurnstile,
   TERMS_VERSION,
   CPE_EXTRACTION_DRAFT_EMPTY,
   parseCpeExtractionResponseText,
@@ -1399,6 +1399,15 @@ function resolveDeadlineInput(stateSlug: string, form: Record<string, string>): 
   return { deadlineFields: {}, deadlineSource: store.DEADLINE_SOURCE_USER, userDeadline: rawDate };
 }
 
+// AuditLab RL-15 (2026-12-08). Rejected: the token was refused, often because
+// it expired (300 s) or was already used. The /api/subscribe form is a native
+// POST, so "reload" first would wipe a long form; back + resubmit comes first. Unavailable: our verification dependency failed; the slot
+// was refunded, so retrying later costs the caller nothing.
+const TURNSTILE_REJECTED_MESSAGE =
+  "Verification failed or expired. Please go back and submit the form again; if it fails a second time, reload the page first.";
+const TURNSTILE_UNAVAILABLE_MESSAGE =
+  "Our security check is temporarily unavailable, so nothing was submitted. Please try again in a few minutes.";
+
 async function handleSubscribe(request: Request, env: Env, ip: string): Promise<Response> {
   const allowed = await checkRateLimit(env.DB, ip, "subscribe", RATE_LIMIT_SUBSCRIBE);
   if (!allowed) {
@@ -1483,9 +1492,14 @@ async function handleSubscribe(request: Request, env: Env, ip: string): Promise<
     return errorPage(400, "Unsupported or missing state.");
   }
 
-  const turnstileOk = await verifyTurnstile(form["cf-turnstile-response"], env.TURNSTILE_SECRET_KEY, true);
-  if (!turnstileOk) {
-    return errorPage(400, "Verification failed -- please try again.");
+  const turnstile = await checkTurnstile(form["cf-turnstile-response"], env.TURNSTILE_SECRET_KEY, true);
+  if (turnstile === "unavailable") {
+    // AuditLab RL-15: our dependency failed, not the caller; refund the slot.
+    await releaseRateLimitHit(env.DB, ip, "subscribe");
+    return errorPage(503, TURNSTILE_UNAVAILABLE_MESSAGE);
+  }
+  if (turnstile !== "ok") {
+    return errorPage(400, TURNSTILE_REJECTED_MESSAGE);
   }
 
   const resolved = resolveDeadlineInput(stateSlug, form);
@@ -1499,8 +1513,8 @@ async function handleSubscribe(request: Request, env: Env, ip: string): Promise<
       // AuditLab STALE-105 (LOW, 2026-12-08): the limiter above already
       // charged this caller, but a staleness pause is our refusal, not theirs.
       // Without the release, 5 refused attempts turn the honest pause message
-      // into a false "too many signups" 429. Release only here: the caller-
-      // triggerable 400s above keep their charge (SEC-78/79 anti-abuse).
+      // into a false "too many signups" 429. The 400s above keep their
+      // charge (SEC-78/79 anti-abuse); the Turnstile 503 releases too (RL-15).
       await releaseRateLimitHit(env.DB, ip, "subscribe");
       return errorPage(503, STALE_DATA_CUSTOMER_MESSAGE);
     }
@@ -1691,9 +1705,14 @@ async function handleNewsletterSubscribe(request: Request, env: Env, ip: string)
     return errorPage(400, "We're not able to add that address right now.");
   }
 
-  const turnstileOk = await verifyTurnstile(form["cf-turnstile-response"], env.TURNSTILE_SECRET_KEY, true);
-  if (!turnstileOk) {
-    return errorPage(400, "Verification failed -- please try again.");
+  const turnstile = await checkTurnstile(form["cf-turnstile-response"], env.TURNSTILE_SECRET_KEY, true);
+  if (turnstile === "unavailable") {
+    // AuditLab RL-15: our dependency failed, not the caller; refund the slot.
+    await releaseRateLimitHit(env.DB, ip, "newsletter_subscribe");
+    return errorPage(503, TURNSTILE_UNAVAILABLE_MESSAGE);
+  }
+  if (turnstile !== "ok") {
+    return errorPage(400, TURNSTILE_REJECTED_MESSAGE);
   }
 
   // Same no-enumeration-oracle posture as handleSubscribe(): an existing
@@ -1855,9 +1874,14 @@ async function handleFirmLead(request: Request, env: Env, ip: string): Promise<R
     return errorPage(400, "That doesn't look like a valid email address.");
   }
 
-  const turnstileOk = await verifyTurnstile(form["cf-turnstile-response"], env.TURNSTILE_SECRET_KEY, true);
-  if (!turnstileOk) {
-    return errorPage(400, "Verification failed -- please try again.");
+  const turnstile = await checkTurnstile(form["cf-turnstile-response"], env.TURNSTILE_SECRET_KEY, true);
+  if (turnstile === "unavailable") {
+    // AuditLab RL-15: our dependency failed, not the caller; refund the slot.
+    await releaseRateLimitHit(env.DB, ip, "firm_lead");
+    return errorPage(503, TURNSTILE_UNAVAILABLE_MESSAGE);
+  }
+  if (turnstile !== "ok") {
+    return errorPage(400, TURNSTILE_REJECTED_MESSAGE);
   }
 
   const firmNameRaw = (form.firm_name ?? "").trim().slice(0, MAX_FIRM_NAME_LEN);
@@ -2309,8 +2333,13 @@ async function handleFirmSignup(request: Request, env: Env, ip: string): Promise
   // never resolves) plus this message's own explicit "allow
   // challenges.cloudflare.com" instruction -- the fallback for THIS one
   // route is a clear explanation, not a bypass.
-  const turnstileOk = await verifyTurnstile(form["cf-turnstile-response"], env.TURNSTILE_SECRET_KEY);
-  if (!turnstileOk) {
+  const turnstile = await checkTurnstile(form["cf-turnstile-response"], env.TURNSTILE_SECRET_KEY);
+  if (turnstile === "unavailable") {
+    // AuditLab RL-15: our dependency failed, not the caller; refund the slot.
+    await releaseRateLimitHit(env.DB, ip, "firm_signup");
+    return errorPage(503, TURNSTILE_UNAVAILABLE_MESSAGE);
+  }
+  if (turnstile !== "ok") {
     return errorPage(
       400,
       "Verification failed. If you use an ad blocker or privacy extension, allow " +
@@ -2488,9 +2517,14 @@ async function handleFirmLogin(request: Request, env: Env, ip: string, ctx: Exec
     return errorPage(400, "That doesn't look like a valid email address.");
   }
 
-  const turnstileOk = await verifyTurnstile(form["cf-turnstile-response"], env.TURNSTILE_SECRET_KEY, true);
-  if (!turnstileOk) {
-    return errorPage(400, "Verification failed -- please try again.");
+  const turnstile = await checkTurnstile(form["cf-turnstile-response"], env.TURNSTILE_SECRET_KEY, true);
+  if (turnstile === "unavailable") {
+    // AuditLab RL-15: our dependency failed, not the caller; refund the slot.
+    await releaseRateLimitHit(env.DB, ip, "firm_login");
+    return errorPage(503, TURNSTILE_UNAVAILABLE_MESSAGE);
+  }
+  if (turnstile !== "ok") {
+    return errorPage(400, TURNSTILE_REJECTED_MESSAGE);
   }
 
   // Which affordance the user came from. Client-supplied, and that is fine:
@@ -5250,9 +5284,14 @@ async function handleSubscriberLoginRequest(
     return errorPage(400, "That doesn't look like a valid email address.");
   }
 
-  const turnstileOk = await verifyTurnstile(form["cf-turnstile-response"], env.TURNSTILE_SECRET_KEY, true);
-  if (!turnstileOk) {
-    return errorPage(400, "Verification failed -- please try again.");
+  const turnstile = await checkTurnstile(form["cf-turnstile-response"], env.TURNSTILE_SECRET_KEY, true);
+  if (turnstile === "unavailable") {
+    // AuditLab RL-15: our dependency failed, not the caller; refund the slot.
+    await releaseRateLimitHit(env.DB, ip, "subscriber_login");
+    return errorPage(503, TURNSTILE_UNAVAILABLE_MESSAGE);
+  }
+  if (turnstile !== "ok") {
+    return errorPage(400, TURNSTILE_REJECTED_MESSAGE);
   }
 
   // PER-RECIPIENT throttle, on top of the per-IP one above (2026-07-31,
@@ -12374,8 +12413,13 @@ async function handleFirmPasswordLogin(request: Request, env: Env, ip: string): 
   // doesn't grant access directly. ajaxifyForm() shows this text inline on
   // /firm-login/ without navigating away, so that link is already visible
   // right there when this message renders.
-  const turnstileOk = await verifyTurnstile(form["cf-turnstile-response"], env.TURNSTILE_SECRET_KEY);
-  if (!turnstileOk) {
+  const turnstile = await checkTurnstile(form["cf-turnstile-response"], env.TURNSTILE_SECRET_KEY);
+  if (turnstile === "unavailable") {
+    // AuditLab RL-15: our dependency failed, not the caller; refund the slot.
+    await releaseRateLimitHit(env.DB, ip, "firm_password_login");
+    return errorPage(503, TURNSTILE_UNAVAILABLE_MESSAGE);
+  }
+  if (turnstile !== "ok") {
     return errorPage(
       400,
       "Verification failed. If you use an ad blocker or privacy extension, it may be blocking " +
