@@ -1481,8 +1481,10 @@ async function handleSubscribe(request: Request, env: Env, ip: string): Promise<
     // AuditLab RL-16 (LOW, 2026-12-08): a typo is a correction, not volume.
     // Keeping the charge meant five typos from one (often shared office) IP
     // got "Too many signups", which blames the wrong thing. Refund the slot:
-    // this branch has no side effect (no DB write, no Turnstile call, no
-    // email), so it is not a lever for abuse. Body-size, control-char and
+    // this branch has no side effect (no row written, no Turnstile call, no
+    // email; the refund itself is one D1 DELETE), so it amplifies nothing.
+    // It is uncapped per IP after the refund (AuditLab RL-16 bound 2); the
+    // mitigation for request volume is zone-level, not here. Body-size, control-char and
     // blocklist branches keep the charge on purpose (abuse-shaped input).
     await releaseRateLimitHit(env.DB, ip, "subscribe");
     return errorPage(400, "That doesn't look like a valid email address.");
@@ -1708,6 +1710,9 @@ async function handleNewsletterSubscribe(request: Request, env: Env, ip: string)
 
   const email = (form.email ?? "").trim();
   if (!isValidEmail(email)) {
+    // AuditLab RL-17 (LOW, 2026-12-08): same as RL-16 in handleSubscribe --
+    // a typo is a correction, not volume, so refund the slot.
+    await releaseRateLimitHit(env.DB, ip, "newsletter_subscribe");
     return errorPage(400, "That doesn't look like a valid email address.");
   }
   if (await store.isEmailBlocklisted(env.DB, email)) {
@@ -1880,6 +1885,9 @@ async function handleFirmLead(request: Request, env: Env, ip: string): Promise<R
 
   const email = (form.email ?? "").trim();
   if (!isValidEmail(email)) {
+    // AuditLab RL-17 (LOW, 2026-12-08): same as RL-16 in handleSubscribe --
+    // a typo is a correction, not volume, so refund the slot.
+    await releaseRateLimitHit(env.DB, ip, "firm_lead");
     return errorPage(400, "That doesn't look like a valid email address.");
   }
 
@@ -2257,6 +2265,9 @@ async function handleFirmSignup(request: Request, env: Env, ip: string): Promise
 
   const email = (form.admin_email ?? "").trim();
   if (!isValidEmail(email)) {
+    // AuditLab RL-17 (LOW, 2026-12-08): same as RL-16 in handleSubscribe --
+    // a typo is a correction, not volume, so refund the slot.
+    await releaseRateLimitHit(env.DB, ip, "firm_signup");
     return errorPage(400, "That doesn't look like a valid email address.");
   }
   // Task #7 (2026-08-06): see handleSubscribe()'s own comment on this same
@@ -2523,6 +2534,9 @@ async function handleFirmLogin(request: Request, env: Env, ip: string, ctx: Exec
 
   const email = (form.admin_email ?? "").trim();
   if (!isValidEmail(email)) {
+    // AuditLab RL-17 (LOW, 2026-12-08): same as RL-16 in handleSubscribe --
+    // a typo is a correction, not volume, so refund the slot.
+    await releaseRateLimitHit(env.DB, ip, "firm_login");
     return errorPage(400, "That doesn't look like a valid email address.");
   }
 
@@ -5290,6 +5304,9 @@ async function handleSubscriberLoginRequest(
 
   const email = (form.email ?? "").trim();
   if (!isValidEmail(email)) {
+    // AuditLab RL-17 (LOW, 2026-12-08): same as RL-16 in handleSubscribe --
+    // a typo is a correction, not volume, so refund the slot.
+    await releaseRateLimitHit(env.DB, ip, "subscriber_login");
     return errorPage(400, "That doesn't look like a valid email address.");
   }
 
