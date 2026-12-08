@@ -22,7 +22,7 @@
 <script>(function(){var SRC="https://challenges.cloudflare.com/turnstile/v0/api.js";var EVENTS=["focusin","pointerdown","keydown","touchstart","scroll"];var started=false;function load(){if(started)return;started=true;EVENTS.forEach(function(t){window.removeEventListener(t,load,true)});var s=document.createElement("script");s.src=SRC;s.async=true;document.head.appendChild(s)}window.drTurnstileLoad=load;EVENTS.forEach(function(t){window.addEventListener(t,load,{capture:true,passive:true})});document.addEventListener("DOMContentLoaded",function(){if(document.querySelector(".dr-turnstile-slot"))load()});document.addEventListener("submit",function(e){var f=e.target;if(!f||f.tagName!=="FORM"||typeof f.requestSubmit!=="function")return;if(!f.querySelector(".cf-turnstile")||f.drTsPass)return;function token(){var i=f.querySelector("input[name=cf-turnstile-response]");return i?i.value:""}if(token()&&!f.drTsWaiting)return;e.preventDefault();e.stopImmediatePropagation();if(f.drTsWaiting)return;f.drTsWaiting=true;load();var sub=e.submitter||null;var waited=0;var poll=setInterval(function(){waited+=150;if(!token()&&waited<8e3)return;clearInterval(poll);f.drTsWaiting=false;f.drTsPass=true;try{if(sub)f.requestSubmit(sub);else f.requestSubmit()}finally{f.drTsPass=false}},150)},true)})();</script>
 
 
-<link rel="stylesheet" href="/styles.css?v=c5b562473d">
+<link rel="stylesheet" href="/styles.css?v=b84bab429a">
 </head>
 <body>
 <a href="#main" class="dr-skip-link">Skip to content</a>
@@ -61,20 +61,34 @@
 </header>
 <main id="main" tabindex="-1">
 <h1>About Deadline-Radar</h1>
-<img class="founder-photo" src="/img/founder/devin-hall-portrait.jpg" alt="Devin Hall, founder of Deadline-Radar" width="480" height="600">
-<p class="intro">Deadline-Radar didn't come from me personally missing a renewal date &mdash; it came from
-a market-research question: where's a niche real people clearly need solved that nobody's building
-properly yet? I set four parallel AI research agents loose on real candidate niches &mdash; grant
-deadlines, conference CFPs, business compliance filings, license renewals &mdash; looking for genuine
-buyer intent with no funded incumbent already locked in. License renewal came back with the clearest
-signal of the four &mdash; we narrowed that to CPA. A follow-up check weeks later independently confirmed
-the lane was still nearly empty &mdash; though that's changed since; a funded competitor acquired the
-other independent player in the space not long after. That gap is why this site is built the way it
-is: every date checked against two independent sources where both exist, and clearly labeled when
-it rests on the regulator's own records or only the board page.</p>
+<p class="intro"><strong>Every date here traces to a primary source.</strong>
+A CPA license date is only useful if you can check it. Here is how we handle ours.</p>
 
-<p class="how-it-works">See how that sourcing standard works in practice on our
-<a href="/methodology/">methodology page</a>, or <a href="/contact/">get in touch</a> directly.</p>
+<h2>How we verify a deadline</h2>
+<ul>
+  <li><strong>Primary sources.</strong> We check dates against codified statute or administrative rule, alongside the state board&rsquo;s own page, where both exist. Where we could only confirm a date from the regulator&rsquo;s own records, the page says so.</li>
+  <li><strong>Labels that tell you which is which.</strong> &ldquo;Confirmed at source&rdquo; means codified statute or rule. &ldquo;Confirmed via official records&rdquo; means the regulator&rsquo;s own records. A date with neither label carries its caveat in the text beside it.</li>
+  <li><strong>No guessing.</strong> If we cannot back a date with either kind of source, we do not publish it as confirmed. We point you to your state board.</li>
+  <li><strong>A visible check date.</strong> Each state page shows when its citation was last verified.</li>
+  <li><strong>Rechecks.</strong> Sources are rechecked on a rolling basis. A failed or changed source is flagged for review; a flag does not rewrite a published date by itself. If our checks fall more than 30 days behind, new deadline-reminder sign-ups, account changes and scheduled reminder emails pause.</li>
+</ul>
+
+<p class="how-it-works">Read the full <a href="/methodology/">methodology</a>, see
+<a href="/changelog/">what has changed and when</a>, or <a href="/contact/">tell us</a> if something looks wrong.</p>
+
+<h2>How Deadline-Radar started</h2>
+<img class="founder-photo" src="/img/founder/devin-hall-portrait.jpg" alt="Devin Hall, founder of Deadline-Radar" width="480" height="600">
+<p class="intro">Deadline-Radar didn&rsquo;t come from me personally missing a renewal date. It came from a
+market-research question: where&rsquo;s a niche real people clearly need solved that nobody&rsquo;s building
+properly yet? I set four parallel AI research agents loose on real candidate niches (grant deadlines,
+conference CFPs, business compliance filings, license renewals), looking for genuine buyer intent with no
+funded incumbent already locked in. License renewal came back with the clearest signal of the four, and we
+narrowed that to CPA. A follow-up check weeks later independently confirmed the lane was still nearly empty,
+though that has changed since: a funded competitor acquired the other independent player in the space not
+long after. AI agents also do much of the ongoing research and checking, with automated rechecks of cited
+sources.</p>
+
+<p>Articles are credited to Moose &amp; Raven LLC, the company behind Deadline-Radar.</p>
 
 </main>
 </div>

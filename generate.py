@@ -866,6 +866,7 @@ PAGE_CSS = """
     float: right; margin: 0.25rem 0 1rem 1.5rem;
   }
   .founder-photo + p.intro { margin-top: 0; }
+  .cite-note { display: block; margin-top: 0.4rem; font-size: 0.9rem; color: var(--muted); }
   @media (max-width: 640px) {
     .founder-photo { float: none; width: 55%; max-width: 180px; margin: 0 auto 1.25rem; display: block; }
   }
@@ -6881,10 +6882,17 @@ def _source_cite_html(record: dict) -> str:
         links_html = "\n  ".join(
             f'<a href="{http_href(c["url"])}" class="cite-link">{esc(c["label"])} &rarr;</a>' for c in extra
         )
+    # SRC-320 (AuditLab 20261208T050045Z, Devin ruling 12-07): when a check read a
+    # faithful copy of the rule (e.g. Cornell LII) instead of the official text,
+    # `source_note` says so HERE, in the block that governs every cite, so the
+    # disclosure reaches each claim the copy backs -- not one bullet.
+    note_html = ""
+    if record.get("source_note"):
+        note_html = f'\n  <span class="cite-note">{esc(record["source_note"])}</span>'
     return f"""<div class="source-cite">
   <span class="cite-label">{label}</span>
   <span class="cite-stamp">{esc(citation)}</span>
-  {links_html}
+  {links_html}{note_html}
 </div>"""
 
 
@@ -10881,21 +10889,42 @@ def build_about_page() -> str:
     as the devin-hall-portrait.jpg crop since 2026-11-06)
     independently re-confirmed EXIF/GPS/XMP-free before this page shipped it
     (see HANDOFF 2026-10-21); Devin separately cleared it for publication."""
+    # About r2 (2026-12-07): Devin approved the verification-first rewrite
+    # (Orchestrator 2026-12-04 102411) and ruled 12-07 (Orchestrator 213438) to
+    # ship WITH the AI sentence. Text is the AuditLab-PASSED final
+    # (auditlab_20261208T044658Z, re-pinned to 710abaf79 in 20261208T045231Z):
+    # r2 + STALE-104 "new deadline-reminder sign-ups" + the AI sentence. Do not
+    # edit copy without a fresh AuditLab pass. "Much of" holds while
+    # reverify_status.json manual_ids stays well under half of total_records.
     body = """<h1>About Deadline-Radar</h1>
-<img class="founder-photo" src="/img/founder/devin-hall-portrait.jpg" alt="Devin Hall, founder of Deadline-Radar" width="480" height="600">
-<p class="intro">Deadline-Radar didn't come from me personally missing a renewal date &mdash; it came from
-a market-research question: where's a niche real people clearly need solved that nobody's building
-properly yet? I set four parallel AI research agents loose on real candidate niches &mdash; grant
-deadlines, conference CFPs, business compliance filings, license renewals &mdash; looking for genuine
-buyer intent with no funded incumbent already locked in. License renewal came back with the clearest
-signal of the four &mdash; we narrowed that to CPA. A follow-up check weeks later independently confirmed
-the lane was still nearly empty &mdash; though that's changed since; a funded competitor acquired the
-other independent player in the space not long after. That gap is why this site is built the way it
-is: every date checked against two independent sources where both exist, and clearly labeled when
-it rests on the regulator's own records or only the board page.</p>
+<p class="intro"><strong>Every date here traces to a primary source.</strong>
+A CPA license date is only useful if you can check it. Here is how we handle ours.</p>
 
-<p class="how-it-works">See how that sourcing standard works in practice on our
-<a href="/methodology/">methodology page</a>, or <a href="/contact/">get in touch</a> directly.</p>
+<h2>How we verify a deadline</h2>
+<ul>
+  <li><strong>Primary sources.</strong> We check dates against codified statute or administrative rule, alongside the state board&rsquo;s own page, where both exist. Where we could only confirm a date from the regulator&rsquo;s own records, the page says so.</li>
+  <li><strong>Labels that tell you which is which.</strong> &ldquo;Confirmed at source&rdquo; means codified statute or rule. &ldquo;Confirmed via official records&rdquo; means the regulator&rsquo;s own records. A date with neither label carries its caveat in the text beside it.</li>
+  <li><strong>No guessing.</strong> If we cannot back a date with either kind of source, we do not publish it as confirmed. We point you to your state board.</li>
+  <li><strong>A visible check date.</strong> Each state page shows when its citation was last verified.</li>
+  <li><strong>Rechecks.</strong> Sources are rechecked on a rolling basis. A failed or changed source is flagged for review; a flag does not rewrite a published date by itself. If our checks fall more than 30 days behind, new deadline-reminder sign-ups, account changes and scheduled reminder emails pause.</li>
+</ul>
+
+<p class="how-it-works">Read the full <a href="/methodology/">methodology</a>, see
+<a href="/changelog/">what has changed and when</a>, or <a href="/contact/">tell us</a> if something looks wrong.</p>
+
+<h2>How Deadline-Radar started</h2>
+<img class="founder-photo" src="/img/founder/devin-hall-portrait.jpg" alt="Devin Hall, founder of Deadline-Radar" width="480" height="600">
+<p class="intro">Deadline-Radar didn&rsquo;t come from me personally missing a renewal date. It came from a
+market-research question: where&rsquo;s a niche real people clearly need solved that nobody&rsquo;s building
+properly yet? I set four parallel AI research agents loose on real candidate niches (grant deadlines,
+conference CFPs, business compliance filings, license renewals), looking for genuine buyer intent with no
+funded incumbent already locked in. License renewal came back with the clearest signal of the four, and we
+narrowed that to CPA. A follow-up check weeks later independently confirmed the lane was still nearly empty,
+though that has changed since: a funded competitor acquired the other independent player in the space not
+long after. AI agents also do much of the ongoing research and checking, with automated rechecks of cited
+sources.</p>
+
+<p>Articles are credited to Moose &amp; Raven LLC, the company behind Deadline-Radar.</p>
 """
     return page_shell(
         f"About — {SITE_NAME}",
@@ -25960,6 +25989,13 @@ def build_reinstatement_page(record: dict, renewal_records: list[dict], cpe_reco
             f"What does it cost to reinstate a lapsed {state_name} CPA license? "
             f"{fee_str} plus the exact catch-up CPE required, sourced to the state's own rule."
         )
+        # SRC-320: a record whose rule text was read from a copy can't claim the
+        # state's own rule in a snippet that carries no room for the disclosure.
+        if record.get("source_note"):
+            meta_description = (
+                f"What does it cost to reinstate a lapsed {state_name} CPA license? "
+                f"{fee_str} plus the exact catch-up CPE required, with the rules cited."
+            )
     else:
         meta_description = (
             f"What does it cost to reinstate a lapsed {state_name} CPA license? "

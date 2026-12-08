@@ -173,6 +173,12 @@ _FOUNDER_PAGE_PATH = ("docs", "about", "index.html")
 # changes (company page), update generate.py _FOOTER_SOCIAL_LINKS and drop this.
 _FOOTER_LINKEDIN_HREF = 'href="https://www.linkedin.com/in/devin-hall-64252a423/"'
 
+# About r2 (2026-12-07, AuditLab PASS 20261208T044658Z): the founder page's "No
+# guessing" bullet says "we do not publish it as confirmed" -- customer-facing policy,
+# not a leaked internal instruction. Exempt ONLY this exact phrase on ONLY that page;
+# any other "do not publish" anywhere still hard-fails.
+_FOUNDER_PAGE_ALLOWED_PHRASE = "we do not publish it as confirmed"
+
 
 def check_copy_hygiene(html_files: list[Path]) -> list[str]:
     errors = []
@@ -185,6 +191,8 @@ def check_copy_hygiene(html_files: list[Path]) -> list[str]:
         ]
         for m in LEAK_RE.finditer(text):
             if is_founder_page and m.group(0).lower() == "devin":
+                continue
+            if is_founder_page and m.group(0).lower() == "do not publish" and                     text[m.start() - 3: m.start() - 3 + len(_FOUNDER_PAGE_ALLOWED_PHRASE)] == _FOUNDER_PAGE_ALLOWED_PHRASE:
                 continue
             if m.group(0).lower() == "devin" and any(a <= m.start() and m.end() <= b for a, b in linkedin_spans):
                 continue
@@ -1081,7 +1089,7 @@ _ASSISTANT_API_FIELDS_BY_DATASET: dict[str, list[str]] = {
     "cpa_deadlines.json": ["cycle_description", "grace_period_note", "data_gap_note", "citation", "citation_links[].label"],
     "cpe_hours.json": ["notes", "ethics_hours_note", "hours_basis_note", "data_gap_note", "citation", "applicability_note",
                        "citation_links[].label"],
-    "reinstatement.json": ["reinstatement_fee_notes", "penalty_cpe_notes", "penalty_ethics_label", "lapse_trigger", "data_gap_note", "citation",
+    "reinstatement.json": ["reinstatement_fee_notes", "penalty_cpe_notes", "penalty_ethics_label", "lapse_trigger", "data_gap_note", "citation", "source_note",
                            "citation_links[].label"],
     # fee_basis/confidence are deliberately excluded -- both are short,
     # fixed-vocabulary enum tags (fee_basis: "board_schedule"/"codified"/

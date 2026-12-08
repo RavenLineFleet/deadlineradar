@@ -189,6 +189,9 @@ interface AssistantReinstatementResult {
   citation: string | null;
   citation_url: string | null;
   citation_links: { url: string; label: string }[] | null;
+  // SRC-320: which copy of the rule text the last check actually read, when it
+  // was not the official text. The static page shows it in the Source-of-record block.
+  source_note: string | null;
   last_verified: string;
 }
 
@@ -216,6 +219,7 @@ export function lookupAssistantReinstatement(stateSlug: string): AssistantReinst
     citation: typeof r.citation === "string" ? r.citation : null,
     citation_url: safeHttpUrl(typeof r.citation_url === "string" ? r.citation_url : null),
     citation_links: assistantCitationLinks(r.citation_links),
+    source_note: typeof r.source_note === "string" && r.source_note ? r.source_note : null,
     last_verified: String(r.last_verified ?? ""),
   };
 }
