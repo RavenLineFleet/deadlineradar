@@ -4646,8 +4646,10 @@ def check_citations_are_primary(repo_root: Path) -> list[str]:
     """Enforce the published 'primary sources only as the citation of record' rule."""
     errors = []
     # GATE-162 (AuditLab, 2026-12-08): ptin_federal.json added. It sat outside this
-    # list with a Cornell citation_url, i.e. an undeclared exception. Any new data/
-    # file that carries citation_url belongs here too.
+    # list with a Cornell citation_url, i.e. an undeclared exception. A new data/
+    # file carrying citation_url belongs here only if its list is keyed "records";
+    # reg_change_events.json keys "events" and raises KeyError here (GATE-152 arm E),
+    # so it would need a (fname, list_key) pair, not a bare filename.
     for fname in ("cpa_deadlines.json", "cpe_hours.json", "reinstatement.json", "renewal_fees.json",
                   "ptin_federal.json"):
         path = repo_root / "data" / fname
