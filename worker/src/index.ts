@@ -1496,6 +1496,12 @@ async function handleSubscribe(request: Request, env: Env, ip: string): Promise<
     checkDataFreshness(new Date());
   } catch (err) {
     if (err instanceof StaleDataError) {
+      // AuditLab STALE-105 (LOW, 2026-12-08): the limiter above already
+      // charged this caller, but a staleness pause is our refusal, not theirs.
+      // Without the release, 5 refused attempts turn the honest pause message
+      // into a false "too many signups" 429. Release only here: the caller-
+      // triggerable 400s above keep their charge (SEC-78/79 anti-abuse).
+      await releaseRateLimitHit(env.DB, ip, "subscribe");
       return errorPage(503, STALE_DATA_CUSTOMER_MESSAGE);
     }
     throw err;

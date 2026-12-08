@@ -4870,6 +4870,25 @@ describe("Staleness guard -- real HTTP + cron code paths, not just checkDataFres
     }
   });
 
+  it("STALE-105: a staleness-refused /subscribe spends no limiter slot, so attempt 6 is still the honest 503, not a 429", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(STALE_MOCK_DATE);
+      const ip = "203.0.113.105"; // RATE_LIMIT_SUBSCRIBE.max is 5: attempt 6 is the one that used to 429
+      for (let i = 0; i < 6; i++) {
+        const resp = await postSubscribe(
+          { email: `stale105-${i}-${Date.now()}@example.com`, state: "texas", birth_month: "7" },
+          ip
+        );
+        expect(resp.status).toBe(503);
+        expect(await resp.text()).toContain("temporarily paused");
+      }
+      expect(await slotsUsed(ip, "subscribe")).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("ERR-4: POST /firm/licenses (create) also returns the same plain-language 503, no operator jargon", async () => {
     // Session created at FRESH_MOCK_DATE, not real "now" -- see that
     // constant's own comment for why (session-TTL-vs-staleness-offset
