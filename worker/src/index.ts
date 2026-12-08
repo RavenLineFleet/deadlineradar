@@ -11203,7 +11203,8 @@ function withSecurityHeaders(response: Response): Response {
     // Cloudflare itself isn't caching these -- but nothing on the wire
     // currently SAYS that, so a future Cache Rule change or a corporate/ISP
     // proxy has no signal that a response is per-user. Applied here, the
-    // one place that already wraps every response this Worker returns.
+    // one place that wraps every response this Worker returns -- including
+    // the throw path, via fetch()'s outer catch (AuditLab SEC-114).
     "Cache-Control": "private, no-store",
     Vary: "Cookie",
   };
@@ -14671,17 +14672,27 @@ async function handleMobilityCompletionDelete(request: Request, env: Env, id: st
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
-    // PREVIEW/STAGING CORS only (see corsHeaders()'s own comment) -- in
-    // production env.STATIC_SITE_BASE_URL is unset, so this whole block is
-    // skipped and routeRequest() runs exactly as it always has.
-    if (env.STATIC_SITE_BASE_URL) {
-      if (request.method === "OPTIONS") {
-        return withSecurityHeaders(new Response(null, { status: 204, headers: corsHeaders(env) }));
+    // AuditLab SEC-114 (LOW, 2026-12-08): an exception escaping routeRequest()
+    // used to skip withSecurityHeaders() entirely, so Cloudflare's own 1101
+    // page went out with none of the 7 headers. Catch here, at the outermost
+    // point, so the throw path gets a plain 500 error page that is wrapped
+    // like every other response. Logged so the underlying throw stays visible.
+    try {
+      // PREVIEW/STAGING CORS only (see corsHeaders()'s own comment) -- in
+      // production env.STATIC_SITE_BASE_URL is unset, so this whole block is
+      // skipped and routeRequest() runs exactly as it always has.
+      if (env.STATIC_SITE_BASE_URL) {
+        if (request.method === "OPTIONS") {
+          return withSecurityHeaders(new Response(null, { status: 204, headers: corsHeaders(env) }));
+        }
+        const response = await routeRequest(request, env, ctx);
+        return withSecurityHeaders(withCorsHeaders(response, env));
       }
-      const response = await routeRequest(request, env, ctx);
-      return withSecurityHeaders(withCorsHeaders(response, env));
+      return withSecurityHeaders(await routeRequest(request, env, ctx));
+    } catch (err) {
+      console.log(`[fetch] unhandled error: ${String(err)}`);
+      return withSecurityHeaders(errorPage(500, "Something went wrong on our end. Please try again in a moment."));
     }
-    return withSecurityHeaders(await routeRequest(request, env, ctx));
   },
 
   /**
