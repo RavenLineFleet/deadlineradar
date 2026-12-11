@@ -594,13 +594,15 @@ def test_manual_records_auto_ticketed_to_assetlab_when_due(env):
     assert "m-fee" in body and "board email only" in body and "https://board.example/fees" in body
     runner.run(apply=True, fetcher=ff, today="2026-10-02")                 # same verified date: no repeat
     assert len([n for n in _ls(tmp / "asset") if "MANUAL_DUE" in n]) == 1
+    runner.run(apply=True, fetcher=ff, today="2026-10-04")                 # STALE-50: 3 days unserviced: again
+    assert len([n for n in _ls(tmp / "asset") if "MANUAL_DUE" in n]) == 2
     recs = json.loads((tmp / "data" / "renewal_fees.json").read_text(encoding="utf-8"))
     next(r for r in recs["records"] if r["id"] == "m-fee")["verified_date"] = "2026-10-03"   # AssetLab re-verified
     (tmp / "data" / "renewal_fees.json").write_text(json.dumps(recs), encoding="utf-8")
     runner.run(apply=True, fetcher=ff, today="2026-10-20")                 # 17 days: quiet
-    assert len([n for n in _ls(tmp / "asset") if "MANUAL_DUE" in n]) == 1
-    runner.run(apply=True, fetcher=ff, today="2026-10-25")                 # 22 days: next month's ticket
     assert len([n for n in _ls(tmp / "asset") if "MANUAL_DUE" in n]) == 2
+    runner.run(apply=True, fetcher=ff, today="2026-10-25")                 # 22 days: next month's ticket
+    assert len([n for n in _ls(tmp / "asset") if "MANUAL_DUE" in n]) == 3
     assert "m-fee" not in runner.run(apply=False, fetcher=ff, today="2026-10-25")["results"]   # never fetched
 
 

@@ -64,6 +64,7 @@ DATE_FIELD = {"cpa_deadlines": "last_verified", "cpe_hours": "verified_date",
               "reinstatement": "last_verified", "renewal_fees": "verified_date"}
 FAILS_BEFORE_ESCALATION = 2
 DUE_DAYS = 20      # re-verify anything older than this (daily rolling run) -- the backstop, see TRANCHE
+MANUAL_RERAISE_DAYS = 3   # STALE-50: 20-day ticket repeats at 23, 26, 29 before the 30-day wall
 # STALE-27 (AuditLab/Orchestrator 2026-10-02 22:15): selecting only "older than DUE_DAYS" kept every record
 # confirmed on the same day on the same date forever, so they all went stale together. Each daily run now
 # ALSO re-verifies ceil(automatable/TRANCHE_CYCLE_DAYS) of the oldest records per dataset, so dates spread
@@ -487,15 +488,20 @@ def run(apply: bool, all_records: bool = False, fetcher=None, today: str | None 
     # MANUAL records can't be fetched, but they still go stale: once one is older than DUE_DAYS, the
     # daily run files a re-verification ticket to AssetLab (one ticket per run, listing every newly-due
     # manual record), so a fleet worker re-checks it every month without a human trigger
-    # (Orchestrator 2026-10-02 12:47). Deduped per record per verified date.
+    # (Orchestrator 2026-10-02 12:47). STALE-50: re-raised every MANUAL_RERAISE_DAYS while the verified date
+    # is unchanged, because a ticket nobody serviced must not be the only one.
     manual_notified = dict(prev.get("manual_notified", {}))
+    manual_notified_on = dict(prev.get("manual_notified_on", {}))
     manual_due = []
     for i in sorted(by_id):
         if i not in recipes or not recipes[i].get("manual"):
             continue
         ds, rec = by_id[i]
         vd = str(rec.get(DATE_FIELD[ds]) or "")
-        if _age_days(rec, ds, tday) > DUE_DAYS and manual_notified.get(i) != vd:
+        last = manual_notified_on.get(i)
+        raise_again = (manual_notified.get(i) != vd or not last
+                       or (date.fromisoformat(day) - date.fromisoformat(last)).days >= MANUAL_RERAISE_DAYS)
+        if _age_days(rec, ds, tday) > DUE_DAYS and raise_again:
             manual_due.append((i, ds, rec, vd))
     if apply and manual_due and not ids:
         lines = [f"---\nfrom: reverify-runner\nkind: finding\nneeds_devin: no\n"
@@ -508,6 +514,7 @@ def run(apply: bool, all_records: bool = False, fetcher=None, today: str | None 
             if excerpter:
                 lines.append(_excerpt_line(rec, ds, urls, fetcher, excerpter))
             manual_notified[i] = vd
+            manual_notified_on[i] = day
         _note("assetlab", f"MANUAL_DUE_{len(manual_due)}", "\n".join(lines) + "\n", now)
     as_of_moved = advance_as_of(data) if apply else None
     if apply and (results or as_of_moved):
@@ -530,6 +537,7 @@ def run(apply: bool, all_records: bool = False, fetcher=None, today: str | None 
               "verified_dates": verified,
               "fail_counts": fail_counts, "changed_open": changed_open,
               "manual_notified": manual_notified,
+              "manual_notified_on": manual_notified_on,
               "manual_due_filed_this_run": [m[0] for m in manual_due] if apply and not ids else []}
     if apply:
         _dump(status_path, report)
