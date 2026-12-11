@@ -3616,7 +3616,7 @@
  },
  "new-mexico-renewal-fee": {
   "dataset": "renewal_fees",
-  "manual": null,
+  "manual": "SCRIPT-UNREADABLE (2026-12-11): www.srca.nm.gov returns 403 to script clients. Re-verify 16.60.1.10 NMAC by reading it in a real browser; no user-agent disguise, never work around a challenge page.",
   "combine": "each",
   "field": null,
   "derivation": null,
