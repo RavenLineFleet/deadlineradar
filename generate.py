@@ -25445,6 +25445,13 @@ def build_cpe_hours_page(
             f"<li><strong>{annual_minimum}-hour minimum</strong> in each 1-year "
             f"period (you can't front-load the whole requirement into a single year).</li>"
         )
+        # COPY-170: a record whose floor is scoped or differently sourced says
+        # so in place of the unqualified front-loading sentence.
+        if cpe_record.get("annual_minimum_scope_note"):
+            annual_line = (
+                f"<li><strong>{annual_minimum}-hour minimum</strong> in each 1-year "
+                f"period. {esc(cpe_record['annual_minimum_scope_note'])}</li>"
+            )
 
     has_verified_date = any(r.get("next_deadline_computed") for r in renewal_records)
     if has_verified_date:

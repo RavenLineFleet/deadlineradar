@@ -126,6 +126,7 @@ interface AssistantCpeResult {
   total_hours: number | null;
   period_years: number | null;
   annual_minimum_hours: number | null;
+  annual_minimum_scope_note: string | null;
   ethics_hours: number | null;
   ethics_period_years: number | null;
   // Both are shown beside these hours on the state page (SRC-200).
@@ -152,6 +153,8 @@ export function lookupAssistantCpe(stateSlug: string): AssistantCpeResult | null
     total_hours: typeof r.total_hours === "number" ? r.total_hours : null,
     period_years: typeof r.period_years === "number" ? r.period_years : null,
     annual_minimum_hours: typeof r.annual_minimum_hours === "number" ? r.annual_minimum_hours : null,
+    annual_minimum_scope_note:
+      typeof r.annual_minimum_scope_note === "string" && r.annual_minimum_scope_note ? r.annual_minimum_scope_note : null,
     ethics_hours: typeof r.ethics_hours === "number" ? r.ethics_hours : null,
     ethics_period_years: typeof r.ethics_period_years === "number" ? r.ethics_period_years : null,
     ethics_hours_note: typeof r.ethics_hours_note === "string" && r.ethics_hours_note ? r.ethics_hours_note : null,
