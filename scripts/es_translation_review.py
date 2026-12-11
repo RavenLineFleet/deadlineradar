@@ -314,7 +314,6 @@ DRAFTS: dict[str, str] = {
     ),
     "calc.see_exactly_how": "vea exactamente cómo",
     "calc.trust_jurisdictions": "jurisdicciones cubiertas",
-    "calc.trust_determined": "donde calculamos su fecha exacta",
     "calc.trust_records": "registros con fecha en todos los conjuntos de datos re-verificados en los últimos 30 días",
     "calc.h2_what_calculated_looks_like": "Cómo se ve “calculado” realmente, estado por estado",
     "calc.what_calculated_intro": (

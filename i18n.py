@@ -373,7 +373,8 @@ EN: dict[str, str] = {
     ),
     "calc.see_exactly_how": "see exactly how",
     "calc.trust_jurisdictions": "jurisdictions covered",
-    "calc.trust_determined": "where we compute your exact date",
+    "calc.trust_fixed_dates": "jurisdictions with a fixed date",
+    "calc.trust_birth_month": "jurisdictions by birth month",
     "calc.trust_records": "dated records across this site's datasets (renewal deadlines, CPE hours, reinstatement, renewal fees) re-checked in the last 30 days",
     "calc.h2_what_calculated_looks_like": "What “calculated” actually looks like, state by state",
     "calc.what_calculated_intro": (
@@ -887,11 +888,6 @@ ES: dict[str, dict] = {
     'calc.tracking_rest': {
         "text": 'Vea el {overview_link} — los mismos datos de fechas límite gratuitos y con fuente en una sola vista de plantilla en lugar de un estado a la vez.',
         "en_hash": '509ff165cdf7906e',
-        "reviewed": True,
-    },
-    'calc.trust_determined': {
-        "text": 'donde calculamos su fecha exacta',
-        "en_hash": '3c86e69a480dbb56',
         "reviewed": True,
     },
     'calc.trust_jurisdictions': {

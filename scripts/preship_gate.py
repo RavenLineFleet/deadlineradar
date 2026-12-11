@@ -6781,12 +6781,12 @@ def check_field_computed_states_sync(repo_root: Path) -> list[str]:
     py_match = re.search(r"_WORKER_FIELD_COMPUTED_STATES\s*=\s*\{([^}]*)\}", py_text)
     if not py_match:
         return ["[SYNC] generate.py's _WORKER_FIELD_COMPUTED_STATES literal not found -- can't verify sync with worker/src"]
-    py_states = set(re.findall(r'"([a-z_]+)"', py_match.group(1)))
+    py_states = set(re.findall(r'"([a-z][a-z-]*)"', py_match.group(1)))
 
     ts_match = re.search(r"FIELD_COMPUTED_STATES\s*=\s*new Set\(\[([^\]]*)\]\)", ts_text)
     if not ts_match:
         return ["[SYNC] worker/src/deadline.ts's FIELD_COMPUTED_STATES literal not found -- can't verify sync with generate.py"]
-    ts_states = set(re.findall(r'"([a-z_]+)"', ts_match.group(1)))
+    ts_states = set(re.findall(r'"([a-z][a-z-]*)"', ts_match.group(1)))
 
     if py_states != ts_states:
         only_py = sorted(py_states - ts_states)

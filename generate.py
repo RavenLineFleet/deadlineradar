@@ -23344,6 +23344,8 @@ def build_deadline_calculator_page(
     variety of cycle shapes this "calculator" handles -- still zero new data,
     zero fabrication, just more of what already exists made visible here."""
     cov = _coverage_counts(by_slug)
+    # PROSE-10 (AuditLab 2026-12-07): same buckets the homepage renders, one source for one proposition.
+    _calc_hint_counts = _home_list_hint_counts(by_slug)
     # FRESH-2 (AuditLab, 2026-08-29): was as_of, not the wall clock -- see
     # build_index_page()'s own comment on this exact fix.
     verified_recent, total_citations = _sitewide_freshness_stat(real_today)
@@ -23403,7 +23405,8 @@ def build_deadline_calculator_page(
 
 <div class="trust-row">
   <div class="item"><span class="n">{cov["total"]}</span><span class="lbl">{_t("calc.trust_jurisdictions", lang)}</span></div>
-  <div class="item"><span class="n">{cov["determined"]}</span><span class="lbl">{_t("calc.trust_determined", lang)}</span></div>
+  <div class="item"><span class="n">{_calc_hint_counts["fixed"]}</span><span class="lbl">{_t("calc.trust_fixed_dates", lang)}</span></div>
+  <div class="item"><span class="n">{_calc_hint_counts["birth_month"]}</span><span class="lbl">{_t("calc.trust_birth_month", lang)}</span></div>
   <div class="item"><span class="n">{verified_recent} of {total_citations}</span><span class="lbl">{_t("calc.trust_records", lang)}</span></div>
 </div>
 
