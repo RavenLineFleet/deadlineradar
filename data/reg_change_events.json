@@ -368,7 +368,7 @@
       "status_evidence": "NOTICE OF RULEMAKING - ADOPTION OF PENDING RULE ... This rule has been adopted by the agency and is now pending review by the 2027 Idaho State Legislature and must be approved by concurrent resolution of the Legislature to go into effect ... Should the pending rule be approved, it will become final and effective on July 1 following the First Regular Session of the Sixty-ninth Legislature, unless the concurrent resolution states a different effective date. ... Two changes have been made to this rule's text, to: (1) Match professional language in Paragraph 107.02.d. set out by the Association of International Certified Public Accountants; and (2) shift licensure periods from annual to biennial terms to align with the Division's operational shift to biennial birthdate renewal. August 5, 2026 Bulletin, Vol. 26-8 (secondary_url), Docket No. 24-3001-2601 descriptive summary: \"This contemplated rulemaking: (1) facilitates a new pathway to licensure for candidates and makes minor adjustments to accommodate for statutory changes in line with HB 563 from 2026; (2) transitions from June 30 to birthdate-based renewals with an expanded window to accommodate peak tax season; and (3) removes outdated language.\"",
       "status_source_url": "https://adminrules.idaho.gov/bulletin/2026/11.pdf",
       "upcoming": false,
-      "needs_reverification": false,
+      "needs_reverification": true,
       "source": "difflab_reg_change_engine"
     },
     {
