@@ -12661,7 +12661,7 @@ _FIRM_LOGIN_VIEW_JS_HTML = """<script>
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
         body: new URLSearchParams(new FormData(form)).toString(),
       }).then(function (resp) {
-        if (resp.redirected) { onSuccess(true); return; }
+        if (resp.redirected) { onSuccess(true, null, resp.url); return; }
         return resp.text().then(function (html) {
           if (resp.ok) { onSuccess(false, html); return; }
           if (errEl) { errEl.textContent = firstParagraphText(html); errEl.hidden = false; }
@@ -12674,8 +12674,10 @@ _FIRM_LOGIN_VIEW_JS_HTML = """<script>
     });
   }
 
-  ajaxifyForm("dr-firmlogin-signin-form", "dr-firmlogin-signin-error", function () {
-    window.location.href = "/firm-dashboard/";
+  ajaxifyForm("dr-firmlogin-signin-form", "dr-firmlogin-signin-error", function (redirected, html, url) {
+    // 2FA-8: an enrolled member is redirected to the challenge page, and the
+    // one-time pending token exists only in that URL.
+    window.location.href = url && url.indexOf("/firm-login/2fa/") !== -1 ? url : "/firm-dashboard/";
   });
   ajaxifyForm("dr-firmlogin-signup-form", "dr-firmlogin-signup-error", function () {
     var form = document.getElementById("dr-firmlogin-signup-form");
@@ -25346,6 +25348,23 @@ def _every_n_years(n: int) -> str:
     return "every year" if n == 1 else f"every {n} years"
 
 
+def _ethics_on_own_clock(cpe_record: dict) -> bool:
+    """SRC-349: the ethics hours run on a different period than the main cycle."""
+    period = cpe_record.get("ethics_period_years")
+    return bool(cpe_record.get("ethics_hours") and period and period != cpe_record["period_years"])
+
+
+def _annual_floor_sentence(cpe_record: dict) -> str:
+    """SRC-350: the per-year floor for surfaces that state the CPE total. Empty
+    when there is no binding floor. A scoped floor carries its scope note."""
+    floor = _cpe_binding_annual_floor(cpe_record)
+    if not floor:
+        return ""
+    sentence = f"There is also a {floor}-hour minimum in each 1-year period."
+    scope = cpe_record.get("annual_minimum_scope_note")
+    return f"{sentence} {scope}" if scope else sentence
+
+
 def build_cpe_hours_page(
     cpe_record: dict, renewal_records: list[dict], as_of: date,
     reinstatement_by_slug: dict[str, dict] | None = None,
@@ -25559,7 +25578,6 @@ def _cpe_hours_reverse_link_html(state_slug: str, cpe_hours_by_slug: dict[str, d
         return ""
     slug = f"{state_slug}-cpa-cpe-requirements"
     hours_word = "hour" if cpe_record["total_hours"] == 1 else "hours"
-    years_word = "year" if cpe_record["period_years"] == 1 else "years"
     # DATA-13 (AuditLab, 2026-08-20): ethics_hours is null for 2 of 51 records
     # (Louisiana, South Dakota), and this call site interpolated it unguarded
     # -- Python's None rendering as literal "None" turned "we don't have the
@@ -25574,6 +25592,7 @@ def _cpe_hours_reverse_link_html(state_slug: str, cpe_hours_by_slug: dict[str, d
     # been written for yet.
     ethics_clause = (
         f'{cpe_record["ethics_hours"]} ethics {"hour" if cpe_record["ethics_hours"] == 1 else "hours"}'
+        + (f' {_every_n_years(cpe_record["ethics_period_years"])}' if _ethics_on_own_clock(cpe_record) else "")
         if cpe_record.get("ethics_hours")
         else cpe_record.get("ethics_hours_note", "ethics-hour count not independently confirmed, not a guess")
     )
@@ -25584,8 +25603,9 @@ def _cpe_hours_reverse_link_html(state_slug: str, cpe_hours_by_slug: dict[str, d
     hours_basis_sentence = f"{esc(hours_basis)} " if hours_basis else ""
     return (
         f'<p class="backlink-cross"><strong>CPE required:</strong> {cpe_record["total_hours"]} {hours_word} '
-        f'every {cpe_record["period_years"]} {years_word} ({ethics_clause}). '
+        f'{_every_n_years(cpe_record["period_years"])} ({ethics_clause}). '
         f'{hours_basis_sentence}'
+        f'{esc(_annual_floor_sentence(cpe_record))}{" " if _annual_floor_sentence(cpe_record) else ""}'
         f'<a href="../{esc(slug)}/">{_cpe_link_text(slug)} &rarr;</a></p>'
     )
 
@@ -25820,7 +25840,6 @@ def _state_faq_html_and_schema(
             ))
     if cpe_record:
         hours_word = "hour" if cpe_record["total_hours"] == 1 else "hours"
-        years_word = "year" if cpe_record["period_years"] == 1 else "years"
         # DATA-13 (AuditLab, 2026-08-20): same unguarded-None leak as the
         # cross-link card above, in this page's FAQ answer -- see that call
         # site's comment for the full reasoning and why a single fallback
@@ -25831,14 +25850,21 @@ def _state_faq_html_and_schema(
         if cpe_record.get("ethics_hours"):
             ethics_word = "hour" if cpe_record["ethics_hours"] == 1 else "hours"
             ethics_sentence = f"That includes {cpe_record['ethics_hours']} ethics {ethics_word}."
+            if _ethics_on_own_clock(cpe_record):
+                ethics_sentence = (
+                    f"Ethics: {cpe_record['ethics_hours']} {ethics_word} "
+                    f"{_every_n_years(cpe_record['ethics_period_years'])}, counted toward the total, not added on."
+                )
         else:
             note = cpe_record.get("ethics_hours_note", "the ethics-hour count is not independently confirmed")
             ethics_sentence = f"{note[0].upper()}{note[1:]}."
+        floor_sentence = _annual_floor_sentence(cpe_record)
         qa.append((
             f"Does {state_name} require CPE hours to renew a CPA license?",
             f"{'Yes, with conditions. ' if cpe_record.get('applicability_note') else 'Yes, '}"
-            f"{state_name} requires {cpe_record['total_hours']} {hours_word} of CPE every "
-            f"{cpe_record['period_years']} {years_word}. {ethics_sentence} "
+            f"{state_name} requires {cpe_record['total_hours']} {hours_word} of CPE "
+            f"{_every_n_years(cpe_record['period_years'])}. {ethics_sentence} "
+            f"{(floor_sentence + ' ') if floor_sentence else ''}"
             # SRC-85: same conditions as the CPE page's callout, see build_cpe_hours_page().
             f"{(cpe_record['applicability_note'] + ' ') if cpe_record.get('applicability_note') else ''}"
             # SRC-175: see _cpe_hours_reverse_link_html().

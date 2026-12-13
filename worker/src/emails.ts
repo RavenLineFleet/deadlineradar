@@ -3231,7 +3231,7 @@ export function buildNewsletterDigestEmail(items: NewsletterDigestItem[], unsubs
   const subject =
     items.length === 1
       ? `CPA compliance news: ${items[0]?.jurisdiction} update`
-      : `CPA compliance news: ${items.length} state updates this month`;
+      : `CPA compliance news: ${items.length} state updates`;
   // UX-11 (2026-08-21): was `subject` verbatim -- items carries jurisdiction
   // and topic, neither of which the multi-item subject includes. Names the
   // first item as a concrete example, not a claim about ordering (this list
@@ -3282,7 +3282,7 @@ export function buildNewsletterDigestEmail(items: NewsletterDigestItem[], unsubs
       `${esc(monthLabel)} compliance news</h1>` +
       p(
         `${items.length} sourced ${items.length === 1 ? "change" : "changes"} to CPA license renewal ` +
-          `or practice-mobility law this month.`,
+          `or practice-mobility law.`,
         13,
         LIGHT.muted
       ) +
