@@ -3579,12 +3579,22 @@
  },
  "new-mexico-reinstatement": {
   "dataset": "reinstatement",
-  "manual": "NOT YET AUTOMATED: 16.60.3 NMAC is only on srca.nm.gov, which refuses the reverify User-Agent (timeout/504 in the 2026-12-13 runs, 403 on two direct probes) although robots.txt allows; read it by hand. Fee: https://www.rld.nm.gov/boards-and-commissions/individual-boards-and-commissions/accountancy/fees/ ; rule: https://www.srca.nm.gov/parts/title16/16.060.0003.html",
+  "manual": "SCRIPT-UNREADABLE (2026-12-13): 16.60.3 NMAC is only on www.srca.nm.gov, which refuses the reverify User-Agent; read it by hand, no user-agent disguise. The fee check on www.rld.nm.gov still works and is kept, but does not run while this record is manual. Rule: https://www.srca.nm.gov/parts/title16/16.060.0003.html",
   "combine": "each",
   "field": null,
   "derivation": null,
   "provenance": "hand 2026-12-13",
-  "checks": []
+  "checks": [
+   {
+    "url": "https://www.rld.nm.gov/boards-and-commissions/individual-boards-and-commissions/accountancy/fees/",
+    "alt_urls": [],
+    "method": "http",
+    "anchor": "Reinstatement of Cancelled Certificate",
+    "window": 19,
+    "pattern": "\\$\\s*([\\d,]+(?:\\.\\d\\d)?)",
+    "field": "reinstatement_fee_usd"
+   }
+  ]
  },
  "new-mexico-renewal-fee": {
   "dataset": "renewal_fees",
