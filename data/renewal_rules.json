@@ -117,9 +117,9 @@
           "url": "https://nccpaboard.gov/resources/fee-schedule/"
         }
       ],
-      "verified_date": "2026-11-13",
+      "verified_date": "2026-12-14",
       "verified_method": "manual_primary_read",
-      "verification_history": "2026-11-13 (AssetLab, COUNCIL #2): read 21 NCAC 08G .0401 and 08J .0101 on OAH (both readopted eff. June 1, 2026), G.S. 93-12 on ncleg.gov, and the Board fee schedule page. The only late fee on the schedule is $10 for professional-corporation firm registrations, not individuals.\n\n2026-12-05 (SRC-340): the OAH host reports.oah.state.nc.us now answers 404 on every path. Rule links repointed to the NC Board's compiled 21 NCAC 08 (July 2026) PDF; sections 08G .0401, 08J .0101, .0106 and .0108 read there the same day. No date or amount changed.",
+      "verification_history": "2026-11-13 (AssetLab, COUNCIL #2): read 21 NCAC 08G .0401 and 08J .0101 on OAH (both readopted eff. June 1, 2026), G.S. 93-12 on ncleg.gov, and the Board fee schedule page. The only late fee on the schedule is $10 for professional-corporation firm registrations, not individuals.\n\n2026-12-05 (SRC-340): the OAH host reports.oah.state.nc.us now answers 404 on every path. Rule links repointed to the NC Board's compiled 21 NCAC 08 (July 2026) PDF; sections 08G .0401, 08J .0101, .0106 and .0108 read there the same day. No date or amount changed.\n\n2026-12-14: stored quotes re-matched by script against freshly fetched 21 NCAC 08 (July 2026 PDF) and the Board fee schedule page; unchanged.",
       "carryover_quotes": [
         {
           "source": "21 NCAC 08G .0401(g)",
@@ -176,9 +176,9 @@
           "url": "https://www.tsbpa.texas.gov/act"
         }
       ],
-      "verified_date": "2026-11-13",
+      "verified_date": "2026-12-14",
       "verified_method": "manual_primary_read",
-      "verification_history": "2026-11-13 (AssetLab, COUNCIL #2): read the TSBPA renewal page, 22 TAC 523.112 (amended eff. 10/9/2025), 22 TAC 515.5 on the SOS Appian portal (rendered view) and Occ. Code 901.405 in the Board's Act PDF. Statute (e) vs rule (d) conflict on 2+ years expired is unresolved and stated on the page as such. 2026-11-13 r2 (AuditLab COUNCIL #2): dropped the parenthetical that 22 TAC 523.112 doesn't use the word carryover (an absence AuditLab could not independently test); the claim rests on the Board renewal page.",
+      "verification_history": "2026-11-13 (AssetLab, COUNCIL #2): read the TSBPA renewal page, 22 TAC 523.112 (amended eff. 10/9/2025), 22 TAC 515.5 on the SOS Appian portal (rendered view) and Occ. Code 901.405 in the Board's Act PDF. Statute (e) vs rule (d) conflict on 2+ years expired is unresolved and stated on the page as such. 2026-11-13 r2 (AuditLab COUNCIL #2): dropped the parenthetical that 22 TAC 523.112 doesn't use the word carryover (an absence AuditLab could not independently test); the claim rests on the Board renewal page.\n\n2026-12-14: stored quotes re-matched by script against the TSBPA renewal page and Act PDF; 22 TAC 515.5(a)-(d) read in Chrome (latest amendment in source note eff. 2/7/2024); unchanged. 22 TAC 523.112 was not re-read.",
       "carryover_quotes": [
         {
           "source": "TSBPA license renewal page",
@@ -239,9 +239,9 @@
           "url": "https://www.dca.ca.gov/cba/licensees/renewal-information.shtml"
         }
       ],
-      "verified_date": "2026-11-13",
+      "verified_date": "2026-12-14",
       "verified_method": "manual_primary_read",
-      "verification_history": "2026-11-13 (AssetLab, COUNCIL #2): read the CBA regulations PDF (current as of July 1, 2026), the CBA Accountancy Act PDF (current as of Jan 1, 2026) for B&P 5050, 5070.6, 5070.7, 5134, and the CBA renewal information page. leginfo blocked automated reads of 5070.6/5070.7, so amendments after Jan 1, 2026 to those two sections are not checked.",
+      "verification_history": "2026-11-13 (AssetLab, COUNCIL #2): read the CBA regulations PDF (current as of July 1, 2026), the CBA Accountancy Act PDF (current as of Jan 1, 2026) for B&P 5050, 5070.6, 5070.7, 5134, and the CBA renewal information page. leginfo blocked automated reads of 5070.6/5070.7, so amendments after Jan 1, 2026 to those two sections are not checked.\n\n2026-12-14: stored quotes re-matched by script against freshly fetched CBA regulations PDF, Accountancy Act PDF and renewal information page; unchanged. leginfo was not checked.",
       "carryover_quotes": [
         {
           "source": "16 CCR 87(a)",
@@ -299,9 +299,9 @@
           "url": "https://www.sos.mo.gov/cmsimages/adrules/csr/current/20csr/20c2010-4.pdf"
         }
       ],
-      "verified_date": "2026-11-13",
+      "verified_date": "2026-12-14",
       "verified_method": "manual_primary_read",
-      "verification_history": "2026-11-13 (AssetLab, COUNCIL #2): read 20 CSR 2010 chapters 2 and 4 (current PDFs; 4.035 amended eff. May 30, 2023; 2.160 amended eff. May 30, 2023). Full-text search of chapter 4 for carry/forward/excess/surplus found no carryover provision. 4.035(6) also corrected the live reinstatement page's lapse_trigger (commit c1d1f7419).",
+      "verification_history": "2026-11-13 (AssetLab, COUNCIL #2): read 20 CSR 2010 chapters 2 and 4 (current PDFs; 4.035 amended eff. May 30, 2023; 2.160 amended eff. May 30, 2023). Full-text search of chapter 4 for carry/forward/excess/surplus found no carryover provision. 4.035(6) also corrected the live reinstatement page's lapse_trigger (commit c1d1f7419).\n\n2026-12-14: stored quotes re-matched by script against freshly fetched 20 CSR 2010 chapters 2 and 4; $80 biennial and $50 delinquent fee lines re-read; unchanged.",
       "carryover_quotes": [
         {
           "source": "20 CSR 2010-4.010(1)(B)",
