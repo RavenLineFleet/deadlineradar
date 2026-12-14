@@ -931,6 +931,26 @@ def _html_comments_outside_scripts(html_text: str) -> list[str]:
     return found
 
 
+_DESCRIPTION_TAG_RE = re.compile(
+    r'<meta (?:name|property)="(?:description|og:description|twitter:description)" content="([^"]*)"')
+_RULE_SOURCING_CLAIM_RE = re.compile(r"sourced to (?:the|each) state|from the state(?:'|&#x27;|&#39;)s own rule")
+
+
+def check_description_claim_matches_sourcing_note(html_files: list[Path]) -> list[str]:
+    """A page that prints a "Sourcing note" may not claim rule sourcing in its
+    description tags, which a searcher reads before the note."""
+    if not html_files:
+        return ["[DESC-CLAIM] no HTML files handed in -- a zero here would be a silent pass"]
+    errors: list[str] = []
+    for f in html_files:
+        text = f.read_text(encoding="utf-8")
+        if "Sourcing note:" not in text:
+            continue
+        if any(_RULE_SOURCING_CLAIM_RE.search(c) for c in _DESCRIPTION_TAG_RE.findall(text)):
+            errors.append(f"[DESC-CLAIM][{f}] description tag claims rule sourcing on a page that prints a Sourcing note")
+    return errors
+
+
 def check_no_shipped_html_comments(html_files: list[Path]) -> list[str]:
     if not html_files:
         return ["[COMMENT] no HTML files handed to check_no_shipped_html_comments() -- a zero here would be a silent pass"]
@@ -12309,6 +12329,7 @@ def main():
     all_errors += check_no_replacement_char_in_shipped_data(repo_root)
     all_errors += check_blog_body_change_advances_modified(repo_root)
     all_errors += check_no_shipped_html_comments(html_files)
+    all_errors += check_description_claim_matches_sourcing_note(html_files)
     all_errors += check_no_fleet_codenames_in_shipped_html(html_files)
     all_errors += check_no_internal_ids_in_shipped_comments(html_files)
     all_errors += check_calculator_widget_data_no_internal_notes(html_files)

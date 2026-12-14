@@ -25285,7 +25285,7 @@ statement for the permit that expired (see its note below).{partial_hint}</p>
         # ran to 74 chars with the site-name suffix.
         f"Dec 31, 2026 CPA & Firm Deadlines — {SITE_NAME}",
         f"{state_count} states have a CPA license or firm-permit deadline due December 31, 2026 -- "
-        "see exactly which, sourced to each state's own rule.",
+        "see exactly which, with a page for each state.",
         body,
         home_href="../",
         canonical_path=f"/{YEAR_END_PAGE_SLUG}/",
@@ -25415,6 +25415,10 @@ def build_cpe_hours_page(
     # SRC-176 (AuditLab, 2026-11-06): where hours_basis_note is set the cited text does not
     # state the figure in hours, so the summary SERPs and scrapers read must not say it is
     # sourced to the rule. Same standard as SRC-175's reverse link.
+    # SRC-358: a disclosed gap of any kind also drops the rule-sourcing claim.
+    if cpe_record.get("data_gap_note"):
+        meta_tail = (f"including {ethics_hours} ethics {meta_ethics_word}, with sources cited."
+                     if ethics_hours else "with sources cited.")
     if cpe_record.get("hours_basis_note"):
         meta_tail = (
             f"including {ethics_hours} ethics {meta_ethics_word}. " if ethics_hours else ""
@@ -26037,7 +26041,8 @@ def build_reinstatement_page(record: dict, renewal_records: list[dict], cpe_reco
         )
         # SRC-320: a record whose rule text was read from a copy can't claim the
         # state's own rule in a snippet that carries no room for the disclosure.
-        if record.get("source_note"):
+        # SRC-358: same for a disclosed data gap.
+        if record.get("source_note") or record.get("data_gap_note"):
             meta_description = (
                 f"What does it cost to reinstate a lapsed {state_name} CPA license? "
                 f"{fee_str} plus the exact catch-up CPE required, with the rules cited."
@@ -26345,7 +26350,9 @@ def build_late_renewal_page(record: dict, renewal_records: list[dict], reinstate
     seo_title = f"{state_name} CPA Late Renewal Rules"
     meta_description = (
         f"Missed your {state_name} CPA license renewal? How long you have to renew late, "
-        f"the late fee, and whether you can practice meanwhile, from the state's own rule."
+        f"the late fee, and whether you can practice meanwhile, "
+        # SRC-358: no rule-sourcing claim where the page discloses a gap.
+        + ("with sources cited." if record.get("late_data_gap_note") else "from the state's own rule.")
     )
     badge_html, note_html = _renewal_rules_badge_and_note(record, "late")
     # SRC-256(c): a compound cite (rule + statute + fee schedule) gets one
