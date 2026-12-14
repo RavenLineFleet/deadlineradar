@@ -86,7 +86,7 @@
         }
       ],
       "carryover_data_gap_note": null,
-      "late_data_gap_note": "Colorado's late fee amount isn't published in the rule, the statute or the Division's public pages; the Division sets it administratively.",
+      "late_data_gap_note": "We haven't confirmed Colorado's late fee amount: the Division's fees page returned not-found when we tried it on 2026-11-13. Neither the rule nor the statute publishes an amount; the Division sets it administratively.",
       "carryover_citation_links": null
     },
     {

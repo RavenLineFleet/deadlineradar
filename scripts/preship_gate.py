@@ -4675,7 +4675,34 @@ def check_citations_are_primary(repo_root: Path) -> list[str]:
                     f"telling the reader why -- an exception the reader can't see is just an "
                     f"unannounced broken promise"
                 )
-    return errors
+    return errors + _check_firm_mobility_mirrors(repo_root)
+
+
+def _check_firm_mobility_mirrors(repo_root: Path) -> list[str]:
+    """GATE-191: the firm-mobility dataset still cites mirrors. The known ones are
+    frozen in firm_mobility_mirror_backlog.json (url -> count); any new one fails.
+    Shrink the backlog as records are repointed; never add to it."""
+    path = repo_root / "worker" / "src" / "firm_mobility_rules.json"
+    if not path.exists():
+        return []
+    backlog_path = repo_root / "scripts" / "firm_mobility_mirror_backlog.json"
+    backlog = json.loads(backlog_path.read_text(encoding="utf-8")) if backlog_path.exists() else {}
+    seen: dict[str, int] = {}
+    stack = [json.loads(path.read_text(encoding="utf-8"))]
+    while stack:
+        node = stack.pop()
+        if isinstance(node, dict):
+            url = node.get("citation_url")
+            if isinstance(url, str) and _MIRROR_HOST_RE.search(url):
+                seen[url] = seen.get(url, 0) + 1
+            stack.extend(node.values())
+        elif isinstance(node, list):
+            stack.extend(node)
+    return [
+        f"[MIRROR][firm-mobility] new third-party-mirror citation_url ({url}) -- cite the state's "
+        f"own publication"
+        for url, n in sorted(seen.items()) if n > backlog.get(url, 0)
+    ]
 
 
 _FEE_LINE_RE = re.compile(r"<strong>Renewal fee:</strong>\s*\$[\d,]+\.(.{0,600}?)</p>", re.DOTALL)
