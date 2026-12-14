@@ -5707,10 +5707,10 @@ describe("gatedDatasetRowsNearingExpiry / runGatedDatasetStalenessAlertPass (FRE
       { dataset: "cpe_hours", id: "tx-cpe", state: "Texas", daysUntilExpiry: 5, expiresOn: "2027-03-04" },
     ]);
     expect(built.textBody).toContain("cpa_deadlines.json");
-    expect(built.textBody).toContain("New Jersey (nj-individual) -- pauses signups + all outbound sends");
+    expect(built.textBody).toContain("New Jersey (nj-individual) -- pauses deadline-reminder sign-ups + all outbound sends");
     expect(built.textBody).toContain("Texas (tx-cpe) -- blocks shipping");
     expect(built.textBody).not.toContain("New Jersey (nj-individual) -- blocks shipping");
-    expect(built.htmlBody).toContain("pauses signups + all outbound sends");
+    expect(built.htmlBody).toContain("pauses deadline-reminder sign-ups + all outbound sends");
   });
 });
 

@@ -2016,7 +2016,7 @@ const SSO_FAILED_MESSAGE = "We couldn't complete that sign-in. Please try again.
 // any page this message appears on, so it's dropped here rather than left
 // to imply a pause this message's own call sites don't enforce.
 const STALE_DATA_CUSTOMER_MESSAGE =
-  "Signups and account changes are temporarily paused while we re-verify our reference data, to make sure the date we give you is right. Please check back soon.";
+  "Deadline-reminder sign-ups and account changes are temporarily paused while we re-verify our reference data, to make sure the date we give you is right. Please check back soon.";
 
 const SSO_UNVERIFIED_EMAIL_MESSAGE =
   "Your provider didn't confirm that email address is verified, so we can't connect it to a Deadline-Radar account. Please verify the address with your provider and try again.";

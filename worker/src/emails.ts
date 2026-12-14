@@ -2432,7 +2432,7 @@ export function buildGatedDatasetStalenessAlertEmail(
     cpe_hours: "blocks shipping",
     reinstatement: "blocks shipping",
     renewal_fees: "blocks shipping",
-    cpa_deadlines: "pauses signups + all outbound sends",
+    cpa_deadlines: "pauses deadline-reminder sign-ups + all outbound sends",
   };
   const sectionsText = [...byDataset.entries()]
     .map(
