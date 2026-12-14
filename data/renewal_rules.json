@@ -28,9 +28,9 @@
           "url": "https://content.leg.colorado.gov/sites/default/files/images/olls/crs2024-title-12.pdf"
         }
       ],
-      "verified_date": "2026-11-13",
+      "verified_date": "2026-12-14",
       "verified_method": "manual_primary_read",
-      "verification_history": "2026-11-13 (AssetLab, COUNCIL #2): read the current 3 CCR 705-1 PDF (ruleVersionId=11720, entire rule eff. 06/30/2022, amendments through 12/15/2024) and the C.R.S. 2024 title 12 printout. Full-text search of the rule for carry/forward/excess found no carryover provision. dpo.colorado.gov Accountancy/Fees returned 404; no fee amount for the late fee found. 2026-11-13 r2 (AuditLab SRC-256): after_window_summary repointed from C.R.S. 12-20-202(2)(a) to (2)(c)(II) for the fees rule, and the Board's own reinstatement tiers (3 CCR 705-1 Rule 1.9(K)(1)-(3)) plus 1.9(J)(4) added, quoted from the same rule PDF re-fetched 200/657,635 B; statute text from the C.R.S. 2024 title 12 printout p.122. late_fee_summary now names 24-79.5-102 as the statute does.",
+      "verification_history": "2026-11-13 (AssetLab, COUNCIL #2): read the current 3 CCR 705-1 PDF (ruleVersionId=11720, entire rule eff. 06/30/2022, amendments through 12/15/2024) and the C.R.S. 2024 title 12 printout. Full-text search of the rule for carry/forward/excess found no carryover provision. dpo.colorado.gov Accountancy/Fees returned 404; no fee amount for the late fee found. 2026-11-13 r2 (AuditLab SRC-256): after_window_summary repointed from C.R.S. 12-20-202(2)(a) to (2)(c)(II) for the fees rule, and the Board's own reinstatement tiers (3 CCR 705-1 Rule 1.9(K)(1)-(3)) plus 1.9(J)(4) added, quoted from the same rule PDF re-fetched 200/657,635 B; statute text from the C.R.S. 2024 title 12 printout p.122. late_fee_summary now names 24-79.5-102 as the statute does.\n\n2026-12-14: re-fetched 3 CCR 705-1 (ruleVersionId=11720, 200/657,635 B; still the newest version on the SOS rule history page) and the C.R.S. 2024 title 12 printout; all 10 stored quotes match (1.9(K)(1) after removing a page header). Text search of the rule for carry forward/over and excess found no carryover provision. Fee page not re-checked.",
       "carryover_quotes": [
         {
           "source": "3 CCR 705-1, Rule 1.4(B)(13)",
