@@ -7703,6 +7703,15 @@ export async function suppressByEmail(db: D1Database, emailNormalized: string, r
   return result.meta.changes ?? 0;
 }
 
+/** True once this delivery id has been handled to completion. */
+export async function hasDeliverabilityEvent(db: D1Database, sgEventId: string): Promise<boolean> {
+  const row = await db
+    .prepare("SELECT 1 FROM email_deliverability_events WHERE sg_event_id = ?1")
+    .bind(sgEventId)
+    .first();
+  return row !== null;
+}
+
 /** Idempotent log insert, keyed by the webhook provider's own delivery id
  * (Resend/Svix's svix-id header since the 2026-09-23 SendGrid removal;
  * `sg_event_id`/`sgEventId` naming is unchanged from the SendGrid era to

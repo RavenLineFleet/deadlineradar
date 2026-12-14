@@ -273,6 +273,24 @@ describe("POST /email/events", () => {
     expect(results?.length).toBe(1);
   });
 
+  it("a replay of a handled bounce does not re-suppress a subscriber who since re-confirmed", async () => {
+    const secret = fakeSecret();
+    const email = `resendevt-replay-${Date.now()}@example.com`;
+    const svixId = `msg-replay-${Date.now()}`;
+    await seedConfirmedSubscriber(email);
+    const overrides = { RESEND_WEBHOOK_SECRET: secret.whsec };
+    const event = { type: "email.bounced", data: { to: [email] } };
+
+    expect((await postEvent(secret, event, overrides, { svixId })).status).toBe(200);
+    await env.DB.prepare("UPDATE subscribers SET status = ?1, stopped_at = NULL, stop_reason = NULL WHERE email = ?2")
+      .bind(store.STATUS_CONFIRMED, email)
+      .run();
+    expect((await postEvent(secret, event, overrides, { svixId })).status).toBe(200);
+
+    const rows = await store.listSubscriberLicenses(env.DB, email);
+    expect(rows[0]?.status).toBe(store.STATUS_CONFIRMED);
+  });
+
   it("a failed suppression answers 500 and leaves no dedup row, so the redelivery suppresses", async () => {
     const secret = fakeSecret();
     const email = `resendevt-d1fail-${Date.now()}@example.com`;

@@ -6086,10 +6086,14 @@ async function handleEmailEventsWebhook(request: Request, env: Env): Promise<Res
   // AuditLab DELIV-1: ORDER IS LOAD-BEARING. Suppress first, write the svix-id
   // row second, and answer 500 if either D1 call fails so Resend redelivers.
   // With the row written first, a failed suppression was lost for good (the
-  // redelivery short-circuited on the dedup). suppressByEmail() skips rows
-  // already stopped, so running it again on a redelivery or replay changes
-  // nothing.
+  // redelivery short-circuited on the dedup). The row therefore exists only
+  // once handling succeeded, so READING it first is safe, and necessary
+  // (DELIV-2): replaying after the subscriber re-confirmed would otherwise
+  // suppress them again.
   try {
+    if (await store.hasDeliverabilityEvent(env.DB, svixId)) {
+      return jsonResponse(200, { ok: true });
+    }
     const suppressionReason = suppressionReasonForResendEvent(eventType);
     if (suppressionReason) {
       await store.suppressByEmail(env.DB, store.normalizeEmail(email), suppressionReason);
