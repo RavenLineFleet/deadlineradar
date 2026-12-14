@@ -9987,7 +9987,8 @@ def build_index_page(states: list[dict], as_of: date, by_slug: dict[str, list[di
       <h3><span class="step" aria-hidden="true">2</span> The codified law</h3>
       <p>Then we confirm it against the actual statute or administrative rule &mdash; codified law,
       not a second webpage or a vendor's summary. Where we can't find the date in codified text, the
-      page says so and cites the regulator's own official records instead.</p>
+      page says so and cites the regulator's own official records instead. A state marked &ldquo;Partial citation&rdquo; in the list of states has a codified citation
+      that covers part of the claim but not all of it.</p>
     </li>
     <li class="mcard">
       <h3><span class="step" aria-hidden="true">3</span> Agree, or it's null</h3>
