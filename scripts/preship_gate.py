@@ -4592,7 +4592,7 @@ _RETIRED_SKIP_FIELDS = {"verification_history", "verification_note", "status_evi
 # INTENDED end state of SRC-1 (demoted, not discarded) and is never an error.
 _MIRROR_HOST_RE = re.compile(
     r"(law\.cornell\.edu|codes\.findlaw\.com|law\.justia\.com|regulations\.justia\.com"
-    r"|casetext\.com|\.public\.law|anylaw\.com|leagle\.com)",
+    r"|casetext\.com|\.public\.law|anylaw\.com|leagle\.com|onecle\.com)",
     re.IGNORECASE,
 )
 # Records allowed to keep a mirror as citation_url, because no official host

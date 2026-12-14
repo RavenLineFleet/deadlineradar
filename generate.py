@@ -22066,7 +22066,7 @@ _FIRM_MOBILITY_JS_HTML = """<script>
             cite += ' &middot; single-source (not yet independently confirmed by a second source)';
           }
           // GATE-191: a mirror link is not the official text -- say so instead of "Source".
-          var isMirror = /law\\.cornell\\.edu|findlaw\\.com|justia\\.com|casetext\\.com|\\.public\\.law|anylaw\\.com|leagle\\.com/i.test(data.citation_url || '');
+          var isMirror = /law\\.cornell\\.edu|findlaw\\.com|justia\\.com|casetext\\.com|\\.public\\.law|anylaw\\.com|leagle\\.com|onecle\\.com/i.test(data.citation_url || '');
           cite = '<p class="dr-verdict-cite">' + (isMirror ? 'Third-party copy, not the official text: ' : 'Source: ') + cite + '</p>';
         } else if (data.verdict === 'not_applicable') {
           cite = '';
