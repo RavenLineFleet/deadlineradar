@@ -483,6 +483,13 @@ export interface AddPendingInput {
  */
 export async function addPending(db: D1Database, input: AddPendingInput): Promise<SubscriberRow> {
   const now = nowIso();
+  // PREF-1: cadence and delivery mode belong to the PERSON, but live on each
+  // row, so a row added after the person chose them must inherit them. The
+  // oldest row has received every setter write, so it is the one to copy.
+  const prior = await db
+    .prepare(`SELECT reminder_thresholds, notification_mode, digest_next_send_at FROM subscribers WHERE LOWER(TRIM(email)) = ?1 ORDER BY created_at ASC LIMIT 1`)
+    .bind(normalizeEmail(input.email))
+    .first<{ reminder_thresholds: string | null; notification_mode: string; digest_next_send_at: string | null }>();
   const record: SubscriberRow = {
     id: newToken(),
     email: input.email,
@@ -532,19 +539,16 @@ export async function addPending(db: D1Database, input: AddPendingInput): Promis
     // Roadmap #26: a new staffer starts un-snoozed, same as every other
     // brand-new record.
     snoozed_until: null,
-    // Roadmap #12: edit-only, same reasoning as carryover_hours/internal_notes
-    // above -- a brand-new record has no self-service preference to inherit
-    // yet, so it starts NULL ("use the firm's setting").
-    reminder_thresholds: null,
+    // Roadmap #12 / PREF-1: inherited from the person's existing row; NULL
+    // ("use the firm's setting") for a brand-new person.
+    reminder_thresholds: prior?.reminder_thresholds ?? null,
     // Roadmap #68: edit-only, same reasoning as carryover_hours above --
     // not part of the INSERT column list either, same as that field.
     internal_notes: null,
-    // Roadmap #24: a brand-new record always starts on the default
-    // immediate delivery -- matches the column's own DB default, not part
-    // of the INSERT column list either, same as reminder_thresholds/
-    // internal_notes above.
-    notification_mode: NOTIFICATION_MODE_IMMEDIATE,
-    digest_next_send_at: null,
+    // Roadmap #24 / PREF-1: inherited the same way.
+    notification_mode: prior?.notification_mode ?? NOTIFICATION_MODE_IMMEDIATE,
+    // An empty window on a row that sorts first by state would send an early digest.
+    digest_next_send_at: prior?.digest_next_send_at ?? null,
     // Roadmap #22: a brand-new record has no phone number and has not
     // consented to SMS -- matches the columns' own DB defaults, not part
     // of the INSERT column list either, same as notification_mode above.
@@ -575,8 +579,8 @@ export async function addPending(db: D1Database, input: AddPendingInput): Promis
         confirm_token, unsubscribe_token, renewed_token, created_at, confirmed_at,
         stopped_at, stop_reason, reminders_sent, cycle, deadline_source, user_deadline,
         last_resend_at, resend_count, firm_id, staff_label, renewal_fee_cents, office_tag, license_issue_date,
-        first_touch_src, how_heard, how_heard_detail)
-       VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,?22,?23,?24,?25,?26,?27,?28)`
+        first_touch_src, how_heard, how_heard_detail, reminder_thresholds, notification_mode, digest_next_send_at)
+       VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,?22,?23,?24,?25,?26,?27,?28,?29,?30,?31)`
     )
     .bind(
       record.id,
@@ -606,7 +610,10 @@ export async function addPending(db: D1Database, input: AddPendingInput): Promis
       record.license_issue_date,
       record.first_touch_src,
       record.how_heard,
-      record.how_heard_detail
+      record.how_heard_detail,
+      record.reminder_thresholds,
+      record.notification_mode,
+      record.digest_next_send_at
     )
     .run();
   return record;
