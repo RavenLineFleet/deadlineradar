@@ -6076,32 +6076,28 @@ async function handleEmailEventsWebhook(request: Request, env: Env): Promise<Res
     return jsonResponse(400, { error: "Malformed payload." });
   }
 
+  // `raw?.` because a body of literal `null` parses fine and must not throw.
+  const eventType = typeof raw?.type === "string" ? raw.type : "";
+  const email = recipientFromResendEventData(raw?.data);
+  if (!email || !eventType) {
+    return jsonResponse(200, { ok: true }); // nothing usable, but the signature was valid -- not an error
+  }
+
+  // AuditLab DELIV-1: ORDER IS LOAD-BEARING. Suppress first, write the svix-id
+  // row second, and answer 500 if either D1 call fails so Resend redelivers.
+  // With the row written first, a failed suppression was lost for good (the
+  // redelivery short-circuited on the dedup). suppressByEmail() skips rows
+  // already stopped, so running it again on a redelivery or replay changes
+  // nothing.
   try {
-    const eventType = typeof raw.type === "string" ? raw.type : "";
-    const email = recipientFromResendEventData(raw.data);
-    if (!email || !eventType) {
-      return jsonResponse(200, { ok: true }); // nothing usable, but the signature was valid -- not an error
-    }
-
-    // LOAD-BEARING for replay safety, not just redelivery dedup --
-    // verifyResendEventSignature() enforces only a 5-minute timestamp
-    // window, so a captured signed delivery stays replayable within that
-    // window. This svix-id dedup runs BEFORE suppressByEmail() below, so a
-    // replayed delivery (or a genuine Svix redelivery after a timeout)
-    // suppresses nothing twice. Same discipline the old sg_event_id dedup
-    // had (AuditLab, 2026-08-21) -- keep this the first thing that can
-    // short-circuit after parsing if a future event type is ever handled
-    // ahead of it.
-    const inserted = await store.recordDeliverabilityEvent(env.DB, { sgEventId: svixId, email, eventType, reason: null });
-    if (!inserted) return jsonResponse(200, { ok: true }); // already processed this exact delivery
-
     const suppressionReason = suppressionReasonForResendEvent(eventType);
     if (suppressionReason) {
       await store.suppressByEmail(env.DB, store.normalizeEmail(email), suppressionReason);
     }
-  } catch {
-    // A malformed/unexpected event body must not surface as a 500 --
-    // Resend would just retry the identical payload forever.
+    await store.recordDeliverabilityEvent(env.DB, { sgEventId: svixId, email, eventType, reason: null });
+  } catch (err) {
+    console.error("email_events_d1_failed", svixId, eventType, err instanceof Error ? err.message : String(err));
+    return jsonResponse(500, { error: "Something went wrong processing that request." });
   }
 
   return jsonResponse(200, { ok: true });

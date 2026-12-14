@@ -273,6 +273,35 @@ describe("POST /email/events", () => {
     expect(results?.length).toBe(1);
   });
 
+  it("a failed suppression answers 500 and leaves no dedup row, so the redelivery suppresses", async () => {
+    const secret = fakeSecret();
+    const email = `resendevt-d1fail-${Date.now()}@example.com`;
+    const svixId = `msg-d1fail-${Date.now()}`;
+    await seedConfirmedSubscriber(email);
+    const failingDb = new Proxy(env.DB, {
+      get(target, prop) {
+        if (prop === "prepare") {
+          return (sql: string) => {
+            if (sql.includes("UPDATE subscribers")) throw new Error("simulated D1 failure");
+            return target.prepare(sql);
+          };
+        }
+        const value = Reflect.get(target, prop);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+    const event = { type: "email.bounced", data: { to: [email] } };
+
+    const failed = await postEvent(secret, event, { RESEND_WEBHOOK_SECRET: secret.whsec, DB: failingDb }, { svixId });
+    expect(failed.status).toBe(500);
+    const row = await env.DB.prepare("SELECT * FROM email_deliverability_events WHERE sg_event_id = ?1").bind(svixId).first();
+    expect(row).toBeNull();
+
+    const retried = await postEvent(secret, event, { RESEND_WEBHOOK_SECRET: secret.whsec }, { svixId });
+    expect(retried.status).toBe(200);
+    expect(await store.isPermanentlySuppressed(env.DB, email)).toBe(true);
+  });
+
   it("a delivery with no usable `to` is accepted (200, signature was valid) but suppresses nothing", async () => {
     const secret = fakeSecret();
     const resp = await postEvent(secret, { type: "email.bounced", data: {} }, {
