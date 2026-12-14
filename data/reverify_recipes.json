@@ -3579,40 +3579,12 @@
  },
  "new-mexico-reinstatement": {
   "dataset": "reinstatement",
-  "manual": null,
+  "manual": "NOT YET AUTOMATED: 16.60.3 NMAC is only on srca.nm.gov, which refuses the reverify User-Agent (timeout/504 in the 2026-12-13 runs, 403 on two direct probes) although robots.txt allows; read it by hand. Fee: https://www.rld.nm.gov/boards-and-commissions/individual-boards-and-commissions/accountancy/fees/ ; rule: https://www.srca.nm.gov/parts/title16/16.060.0003.html",
   "combine": "each",
   "field": null,
   "derivation": null,
-  "provenance": "bootstrap 2026-10-02",
-  "checks": [
-   {
-    "url": "https://www.rld.nm.gov/boards-and-commissions/individual-boards-and-commissions/accountancy/fees/",
-    "alt_urls": [],
-    "method": "http",
-    "anchor": "Reinstatement of Cancelled Certificate",
-    "window": 19,
-    "pattern": "\\$\\s*([\\d,]+(?:\\.\\d\\d)?)",
-    "field": "reinstatement_fee_usd"
-   },
-   {
-    "url": "https://www.srca.nm.gov/parts/title16/16.060.0003.html",
-    "alt_urls": [],
-    "method": "http",
-    "anchor": "ficates/licenses have lapsed shall provide documented evidence of completion of",
-    "window": 17,
-    "pattern": "\\b((?:(?:seventeen|thirteen|fourteen|eighteen|nineteen|fifteen|sixteen|seventy|hundred|eleven|twelve|twenty|thirty|eighty|ninety|three|seven|eight|forty|fifty|sixty|zero|four|five|nine|one|two|six|ten)(?:[\\s-]+(?:and\\s+)?(?:seventeen|thirteen|fourteen|eighteen|nineteen|fifteen|sixteen|seventy|hundred|eleven|twelve|twenty|thirty|eighty|ninety|three|seven|eight|forty|fifty|sixty|zero|four|five|nine|one|two|six|ten))*)|\\d{1,3})\\b",
-    "field": "penalty_cpe_hours"
-   },
-   {
-    "url": "https://www.srca.nm.gov/parts/title16/16.060.0003.html",
-    "alt_urls": [],
-    "method": "http",
-    "anchor": "1, 2010, continuing professional education must include a minimum of",
-    "window": 19,
-    "pattern": "\\b((?:(?:seventeen|thirteen|fourteen|eighteen|nineteen|fifteen|sixteen|seventy|hundred|eleven|twelve|twenty|thirty|eighty|ninety|three|seven|eight|forty|fifty|sixty|zero|four|five|nine|one|two|six|ten)(?:[\\s-]+(?:and\\s+)?(?:seventeen|thirteen|fourteen|eighteen|nineteen|fifteen|sixteen|seventy|hundred|eleven|twelve|twenty|thirty|eighty|ninety|three|seven|eight|forty|fifty|sixty|zero|four|five|nine|one|two|six|ten))*)|\\d{1,3})\\b",
-    "field": "penalty_ethics_hours"
-   }
-  ]
+  "provenance": "hand 2026-12-13",
+  "checks": []
  },
  "new-mexico-renewal-fee": {
   "dataset": "renewal_fees",
