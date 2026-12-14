@@ -273,7 +273,7 @@ export function checkDataFreshness(realToday: Date, records: CpaRecord[] = DATA.
     throw new StaleDataError(
       `REFUSING: reference data's as_of_date ("${DATA.as_of_date}") is unparseable -- treating as ` +
         `stale rather than trusting data of unknown freshness. Every pass that depends on this data ` +
-        `(signups and all outbound sends) is paused until it is re-verified.`
+        `(deadline-reminder sign-ups and all outbound sends) is paused until it is re-verified.`
     );
   }
   const ageDays = combinedAgeDays(realToday, records);
@@ -282,7 +282,7 @@ export function checkDataFreshness(realToday: Date, records: CpaRecord[] = DATA.
     throw new StaleDataError(
       `REFUSING: record "${badId ?? "unknown"}" has a missing or unparseable last_verified date -- ` +
         `treating as stale rather than trusting data of unknown freshness. Every pass that depends ` +
-        `on this data (signups and all outbound sends) is paused until it is re-verified.`
+        `on this data (deadline-reminder sign-ups and all outbound sends) is paused until it is re-verified.`
     );
   }
   if (ageDays > STALENESS_THRESHOLD_DAYS) {
@@ -290,7 +290,7 @@ export function checkDataFreshness(realToday: Date, records: CpaRecord[] = DATA.
     throw new StaleDataError(
       `REFUSING: reference data is ${ageDays} days old (anchored on ${which}), past the ` +
         `${STALENESS_THRESHOLD_DAYS}-day freshness threshold. Every pass that depends on this data ` +
-        `(signups and all outbound sends) is paused until it is re-verified.`
+        `(deadline-reminder sign-ups and all outbound sends) is paused until it is re-verified.`
     );
   }
 }

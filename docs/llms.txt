@@ -9,9 +9,9 @@
 - 55 jurisdictions listed (the 50 states, DC, Puerto Rico, Guam, US Virgin Islands, and
   the Northern Mariana Islands).
 - 31 have a single fixed renewal date shown directly.
-- 6 renew on a birth-month cycle (the exact date depends on your birth
+- 5 renew on a birth-month cycle (the exact date depends on your birth
   month, computed automatically once you provide it).
-- 18 depend on your specific license type or cohort, or have no
+- 19 depend on your specific license type or cohort, or have no
   independently verifiable published date; for most of these we still compute the date from details
   the visitor supplies (a cohort, license type or birth month).
 - In 6 jurisdictions overall, the rule doesn't let us compute a date, so the visitor enters their own license's

@@ -2315,13 +2315,13 @@ export function buildStaleDataAlertEmail(ageDays: number | null, guardMessage: s
     : "data/cpa_deadlines.json's as_of_date is re-verified and bumped forward";
   const textBody =
     `checkDataFreshness() just refused a pass for the first time today. Every pass that depends on ` +
-    `this data (signups and all outbound sends -- reminders, digests, Slack/Teams/SMS alerts) stays ` +
+    `this data (deadline-reminder sign-ups and all outbound sends -- reminders, digests, Slack/Teams/SMS alerts) stays ` +
     `paused until ${fixInstruction}.\n\n` +
     `Guard message: ${guardMessage}\n\n` +
     `This email fires at most once per UTC day no matter how many passes hit the guard.`;
   const htmlBody =
     `<p>checkDataFreshness() just refused a pass for the first time today. Every pass that depends on ` +
-    `this data (signups and all outbound sends &mdash; reminders, digests, Slack/Teams/SMS alerts) ` +
+    `this data (deadline-reminder sign-ups and all outbound sends &mdash; reminders, digests, Slack/Teams/SMS alerts) ` +
     `stays paused until ${esc(fixInstruction)}.</p>` +
     `<p>Guard message: ${esc(guardMessage)}</p>` +
     `<p>This email fires at most once per UTC day no matter how many passes hit the guard.</p>`;
@@ -2462,7 +2462,7 @@ export function buildGatedDatasetStalenessAlertEmail(
     `The following record(s) will pass their 30-day staleness bar soon -- re-verify against the ` +
     `primary source and bump verified_date/last_verified before the date listed. The consequence ` +
     `differs by dataset (see each line): cpe_hours/reinstatement/renewal_fees HARD-BLOCK SHIPPING at ` +
-    `build time (preship_gate.py); cpa_deadlines PAUSES SIGNUPS AND ALL OUTBOUND SENDS at runtime ` +
+    `build time (preship_gate.py); cpa_deadlines PAUSES DEADLINE-REMINDER SIGN-UPS AND ALL OUTBOUND SENDS at runtime ` +
     `(deadline.ts's checkDataFreshness()) -- a live outage, not a blocked deploy:\n\n` +
     `${sectionsText}\n\n` +
     `This is a warning, not an outage -- nothing has degraded yet. Each gate already refuses/pauses on ` +
@@ -2473,7 +2473,7 @@ export function buildGatedDatasetStalenessAlertEmail(
     `primary source and bump <code>verified_date</code>/<code>last_verified</code> before the date ` +
     `listed. The consequence differs by dataset (see each line): <code>cpe_hours</code>/` +
     `<code>reinstatement</code>/<code>renewal_fees</code> HARD-BLOCK SHIPPING at build time ` +
-    `(<code>preship_gate.py</code>); <code>cpa_deadlines</code> PAUSES SIGNUPS AND ALL OUTBOUND SENDS ` +
+    `(<code>preship_gate.py</code>); <code>cpa_deadlines</code> PAUSES DEADLINE-REMINDER SIGN-UPS AND ALL OUTBOUND SENDS ` +
     `at runtime (<code>deadline.ts</code>'s <code>checkDataFreshness()</code>) &mdash; a live outage, ` +
     `not a blocked deploy:</p>${sectionsHtml}` +
     `<p>This is a warning, not an outage &mdash; nothing has degraded yet. Each gate already refuses/` +

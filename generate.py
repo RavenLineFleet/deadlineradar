@@ -8839,6 +8839,14 @@ def _state_is_individual_only(records: list[dict]) -> bool:
     return bool(records) and not any(_record_covers_firm(r) for r in records)
 
 
+def _is_birth_month_computable(record: dict) -> bool:
+    """PROSE-11: a birth_month pattern alone is not enough to promise a date from
+    a birth month. New York's also keys off the licensee's first-registration
+    date, which we don't have."""
+    return (record.get("renewal_pattern") == "birth_month"
+            and (record.get("computation") or {}).get("type") != "unresolvable_needs_registration_date")
+
+
 def state_hint(records: list[dict]) -> str:
     """Homepage state-grid one-liner, scoped to the INDIVIDUAL-license situation only
     (most visitors are individuals) -- never a firm-only date, and never invented from
@@ -8861,10 +8869,10 @@ def state_hint(records: list[dict]) -> str:
         r = individual_records[0]
         if r.get("next_deadline_computed"):
             return fmt_date(date.fromisoformat(r["next_deadline_computed"]))
-        if r.get("renewal_pattern") == "birth_month":
+        if _is_birth_month_computable(r):
             return "By birth month"
         return "Varies — check your license"
-    if any(r.get("renewal_pattern") == "birth_month" for r in individual_records):
+    if any(_is_birth_month_computable(r) for r in individual_records):
         return "By birth month"
     return "Varies — check your license"
 

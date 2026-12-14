@@ -5660,7 +5660,7 @@ describe("gatedDatasetRowsNearingExpiry / runGatedDatasetStalenessAlertPass (FRE
         // unconditionally now (build-time gate for 3 datasets, runtime gate
         // for cpa_deadlines), since a single row set can mix both.
         expect(textContent).toContain("HARD-BLOCK SHIPPING");
-        expect(textContent).toContain("PAUSES SIGNUPS AND ALL OUTBOUND SENDS");
+        expect(textContent).toContain("PAUSES DEADLINE-REMINDER SIGN-UPS AND ALL OUTBOUND SENDS");
 
         // Same day, second tick -- must NOT send again.
         await runGatedDatasetStalenessAlertPass(envWithConsent);
