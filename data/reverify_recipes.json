@@ -3781,11 +3781,11 @@
  },
  "nm-cpe": {
   "dataset": "cpe_hours",
-  "manual": null,
+  "manual": "SCRIPT-UNREADABLE (2026-12-14): 16.60.3 NMAC is only on www.srca.nm.gov, which refuses the reverify User-Agent; read it by hand, no user-agent disguise. Rule: https://www.srca.nm.gov/parts/title16/16.060.0003.html",
   "combine": "each",
   "field": null,
   "derivation": null,
-  "provenance": "bootstrap 2026-10-02",
+  "provenance": "hand 2026-12-14",
   "checks": [
    {
     "url": "https://www.srca.nm.gov/parts/title16/16.060.0003.html",
