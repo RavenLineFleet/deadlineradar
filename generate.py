@@ -24856,9 +24856,13 @@ def build_firm_landing_page(state_slug: str, record: dict,
     # state name -- 180+ total, unfixable without shortening). Not echoed
     # anywhere visible on the page (only the H1 above is), so no content
     # change beyond the search-result snippet itself.
+    # SRC-361: operational_record citations are not codified law (see
+    # _is_operational_record); the description must match the page's own label.
+    _flp_basis = ("official records, not codified rule text" if _is_operational_record(record)
+                  else "the codified rule, for whoever owns the firm's filing")
     meta_description = (
         f"{state_name} CPA firm registration/permit renewal -- when it's due, what's required, sourced "
-        f"to the codified rule, for whoever owns the firm's filing."
+        f"to {_flp_basis}."
     )
     # SRC-73 (AuditLab, 2026-10-22): same gap this finding flagged on the main
     # state page -- a data_gap_note record (sourcing substitution, e.g.

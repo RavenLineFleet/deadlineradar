@@ -944,6 +944,10 @@ def check_description_claim_matches_sourcing_note(html_files: list[Path]) -> lis
     errors: list[str] = []
     for f in html_files:
         text = f.read_text(encoding="utf-8")
+        # SRC-361: same rule for pages labelled as resting on official records.
+        if "not codified rule text)" in text and any(
+                "sourced to the codified rule" in c for c in _DESCRIPTION_TAG_RE.findall(text)):
+            errors.append(f"[DESC-CLAIM][{f}] description tag claims codified sourcing on a page that says not codified rule text")
         if "Sourcing note:" not in text:
             continue
         if any(_RULE_SOURCING_CLAIM_RE.search(c) for c in _DESCRIPTION_TAG_RE.findall(text)):
