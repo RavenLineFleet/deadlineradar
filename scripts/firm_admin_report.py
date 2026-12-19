@@ -30,6 +30,7 @@ parent so `npx wrangler` resolves -- run from the repo root.
 import argparse
 import csv
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -88,12 +89,32 @@ def _sql_literal(s: str) -> str:
     return s.replace("'", "''")
 
 
+# Same refusal set as founding_firm_grant.d1()'s read branch. On Windows `npx` is
+# npx.CMD, so CreateProcess routes the command line through cmd.exe even with
+# shell=False. Roster emails are written by an outside party (SL-BATBADBUT-1:
+# `"` + `&` ran a command; `%VAR%` silently changed the queried address). This
+# read must stay on `--command` (`--file --remote` returns no rows).
+_CMD_UNSAFE = re.compile(r'["%&|<>^`\\\r\n]')
+
+
+def _refuse_cmd_unsafe_emails(emails: list[str]) -> None:
+    for i, email in enumerate(emails, start=1):
+        if _CMD_UNSAFE.search(email.strip()):
+            raise SystemExit(
+                f"Roster data row {i}: refusing email {email!r}. It contains a character "
+                f'(one of " % & | < > ^ ` \\ or a line break) that the Windows shell would '
+                f"interpret. Nothing was queried. Do not edit and re-run blindly: check the "
+                f"address with whoever sent the roster."
+            )
+
+
 def query_subscription_status(emails: list[str]) -> dict[str, list[dict]]:
     """Read-only (SELECT-only) live D1 query -- reports on existing subscriptions,
     never creates one. Returns {normalized_email: [{"state_slug", "status",
     "confirmed_at"}, ...]}. Empty dict (not an error) if the roster is empty or the
     query returns nothing -- absence of a subscription is itself real, reportable
     information (task #29/#33's whole finding), not a failure state."""
+    _refuse_cmd_unsafe_emails(emails)
     normalized = sorted({e.strip().lower() for e in emails if e.strip()})
     if not normalized:
         return {}
