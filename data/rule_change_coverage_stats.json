@@ -3,12 +3,12 @@
   "jurisdictions_monitored": 55,
   "monitoring_started": "2026-08-02",
   "capture_cadence": "daily, 6:00 AM local",
-  "last_checked_at": "2026-12-19T12:23:27.738299+00:00",
-  "last_checked_capture_id": "regchange_20261219_0500",
-  "current_source_live_rate_pct": 92.3,
-  "clean_monitoring_streak_days": 139,
-  "full_capture_count": 142,
-  "diffs_reviewed_total": 6055,
+  "last_checked_at": "2026-12-20T12:29:34.386026+00:00",
+  "last_checked_capture_id": "regchange_20261220_0500",
+  "current_source_live_rate_pct": 90.9,
+  "clean_monitoring_streak_days": 140,
+  "full_capture_count": 143,
+  "diffs_reviewed_total": 6123,
   "real_events_found": 23,
-  "computed_at": "2026-12-19T12:23:28.500081+00:00"
+  "computed_at": "2026-12-20T12:29:35.170830+00:00"
 }
