@@ -64,3 +64,19 @@ def test_live_colorado_record_is_covered_on_wall_day():
     co = [r for r in d["records"] if r["id"] == "colorado-renewal-fee"][0]
     assert is_covered(co, date(2026, 12, 28)) and is_covered(co, date(2027, 3, 20))
     assert not is_covered(co, date(2027, 3, 22))   # 91 days after 12-21: light check lapsed
+
+
+def test_stale114_strict_format_and_roundtrip():
+    # py3.11+ fromisoformat accepts compact/week forms; ts regex does not. Both sides must reject them.
+    assert not is_covered(rec(basis_valid_through="20271130"), T)
+    assert not is_covered(rec(basis_valid_through="2027-W48-1"), T)
+    assert not is_covered(rec(last_light_check="20261221"), T)
+    # rolled date: ts Date.parse rolls 2026-11-31 forward; py rejects. Both sides now reject via round-trip.
+    assert not is_covered(rec(basis_valid_through="2027-11-31"), T)
+    assert is_covered(rec(basis_valid_through="2027-11-30"), T)
+
+
+def test_stale114_period_ceiling_fails_closed():
+    assert is_covered(rec(basis_valid_through="2029-09-08"), T)       # 1095 days after 2026-09-09
+    assert not is_covered(rec(basis_valid_through="2029-09-11"), T)   # 1097 days
+    assert not is_covered(rec(basis_valid_through="9999-12-31"), T)

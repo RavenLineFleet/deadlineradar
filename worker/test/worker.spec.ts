@@ -8531,4 +8531,13 @@ describe("isValidityRuleCovered (validity rule, mirror of scripts/validity_rule.
     expect(isValidityRuleCovered({ ...base, last_light_check: "2026-12-29" }, now)).toBe(false);
     expect(isValidityRuleCovered({ ...base, last_light_check: "nope" }, now)).toBe(false);
   });
+  it("STALE-114: rejects rolled dates and non-strict forms; fails closed past ~36 months (mirror of py)", async () => {
+    const { isValidityRuleCovered } = await import("../src/scheduler");
+    const now = at("2026-12-28");
+    expect(isValidityRuleCovered({ ...base, basis_valid_through: "2027-11-31" }, now)).toBe(false); // rolls to 12-01
+    expect(isValidityRuleCovered({ ...base, basis_valid_through: "20271130" }, now)).toBe(false);
+    expect(isValidityRuleCovered({ ...base, basis_valid_through: "2029-09-08" }, now)).toBe(true);  // 1095d
+    expect(isValidityRuleCovered({ ...base, basis_valid_through: "2029-09-11" }, now)).toBe(false); // 1097d
+    expect(isValidityRuleCovered({ ...base, basis_valid_through: "9999-12-31" }, now)).toBe(false);
+  });
 });

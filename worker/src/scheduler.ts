@@ -2720,15 +2720,21 @@ export const CPA_DEADLINES_STALENESS_WARNING_DAYS = 14;
  * period (basis_valid_through) has not ended and whose last_light_check is <= 90 days old is covered and not
  * warned about. Anything else falls back to the 30-day verified_date clock. */
 export const VALIDITY_RULE_LIGHT_CHECK_DAYS = 90;
+/** STALE-114 limb 2: mirror of validity_rule.py MAX_PERIOD_DAYS; a period past ~36 months fails closed. */
+export const VALIDITY_RULE_MAX_PERIOD_DAYS = 1096;
 export function isValidityRuleCovered(raw: Record<string, unknown>, now: Date): boolean {
   if (raw.fee_basis !== "board_confirmed_correspondence") return false;
   const iso = /^\d{4}-\d{2}-\d{2}$/;
   const get = (k: string): number | null => {
     const v = raw[k];
-    return typeof v === "string" && iso.test(v) && !Number.isNaN(Date.parse(v)) ? Date.parse(v) : null;
+    if (typeof v !== "string" || !iso.test(v)) return null;
+    const ms = Date.parse(v);
+    // STALE-114 limb 1: round-trip so a rolled date (2026-11-31) is rejected, same as validity_rule.py.
+    return !Number.isNaN(ms) && new Date(ms).toISOString().slice(0, 10) === v ? ms : null;
   };
   const corr = get("basis_correspondence_date"), thru = get("basis_valid_through"), light = get("last_light_check");
   if (corr === null || thru === null || light === null) return false;
+  if (thru > corr + VALIDITY_RULE_MAX_PERIOD_DAYS * 86_400_000) return false;
   const today = Date.parse(now.toISOString().slice(0, 10));
   return today <= thru && corr <= light && light <= today && (today - light) / 86_400_000 <= VALIDITY_RULE_LIGHT_CHECK_DAYS;
 }
