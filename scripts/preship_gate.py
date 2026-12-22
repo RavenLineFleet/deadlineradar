@@ -1192,6 +1192,7 @@ _ASSISTANT_WITHHELD_FIELDS: dict[str, dict[str, str]] = {
         "verification_history": "internal", "verified_method": "provenance",
         # BCC-1: gate inputs for check_fee_basis_supported(); no page renders them.
         "basis_correspondence_date": "provenance", "basis_valid_through": "provenance",
+        "last_light_check": "provenance",  # validity rule (scripts/validity_rule.py)
     },
     "reg_change_events.json": {
         "event_id": "internal key", "confidence": "internal", "status_evidence": "internal",

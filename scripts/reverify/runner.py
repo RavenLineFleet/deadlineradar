@@ -32,6 +32,8 @@ from datetime import date, datetime, timezone
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from fetch import Fetcher, normalise  # noqa: E402
+sys.path.insert(0, os.path.dirname(HERE))
+from validity_rule import is_covered  # noqa: E402
 
 # AuditLab SRC-41 (MEDIUM, 2026-10-13): a CONFIRMED stamp bumps last_verified, which the 30-day staleness
 # guard and the sourcing promise rest on. A match against a republisher (law.cornell.edu, an association, a
@@ -325,7 +327,15 @@ def _note(inbox_key, slug, body, now):
     return p
 
 
+LIGHT_CHECK_WARN_DAYS = 80   # validity rule: the 90-day light check is re-raised as a MANUAL_DUE ticket from day 81
+
+
 def _age_days(rec: dict, dataset: str, today: date) -> int:
+    # Validity rule (scripts/validity_rule.py): official written confirmation of a fixed period does not age on
+    # the 30-day clock. Covered records read 0 until their light check is LIGHT_CHECK_WARN_DAYS old, then fall
+    # back to the real age so the normal ticket fires before the 90-day rule lapses.
+    if dataset == "renewal_fees" and is_covered(rec, today, LIGHT_CHECK_WARN_DAYS):
+        return 0
     v = rec.get(DATE_FIELD[dataset])
     try:
         return (today - date.fromisoformat(str(v)[:10])).days
@@ -532,6 +542,7 @@ def run(apply: bool, all_records: bool = False, fetcher=None, today: str | None 
               "missing_recipe": missing_recipe,
               "manual_ids": sorted(i for i in by_id if recipes.get(i, {}).get("manual")),
               "not_confirmed_this_run": sorted(i for i, r in results.items() if r["outcome"] != "CONFIRMED"),
+              "rule_covered_ids": sorted(i for i in by_id if by_id[i][0] == "renewal_fees" and is_covered(by_id[i][1], tday, LIGHT_CHECK_WARN_DAYS)),
               "stale_records": sorted(i for i, a in ages.items() if a > STALE_DAYS),
               "oldest_record_age_days": max(ages.values()) if ages else None,
               "verified_dates": verified,

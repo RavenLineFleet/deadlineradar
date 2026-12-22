@@ -47,7 +47,10 @@ def check(status, now: datetime):
         return False, f"ALERT reverify: last run did not deploy ({status.get('deploy_blocked_reason', '?')})"
     today = now.astimezone().date()
     stale = []
+    covered = set(status.get("rule_covered_ids", []))   # validity rule: runner already checked rule + light-check age
     for rid, v in status.get("verified_dates", {}).items():
+        if rid in covered:
+            continue
         try:
             age = (today - date.fromisoformat(str(v)[:10])).days
         except ValueError:

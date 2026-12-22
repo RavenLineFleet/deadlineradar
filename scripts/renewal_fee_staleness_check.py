@@ -25,6 +25,9 @@ import sys
 from datetime import date, datetime
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from validity_rule import is_covered  # noqa: E402
+
 # Same bar every sibling dataset in this file uses -- no reason found to
 # pick a different cadence for a fee dataset with the same board-page-or-
 # codified-rule verification standard.
@@ -39,6 +42,9 @@ def collect_stale(records: list[dict]) -> tuple[list, list, list, list]:
     today = date.today()
     fresh, stale, unparseable, missing = [], [], [], []
     for r in records:
+        if is_covered(r, today):   # validity rule: official written confirmation of a fixed period (scripts/validity_rule.py)
+            fresh.append((r, 0))
+            continue
         vd = r.get("verified_date")
         if not vd:
             missing.append(r)

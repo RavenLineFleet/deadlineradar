@@ -2716,6 +2716,23 @@ export interface GatedDatasetRowNearingExpiry {
  * last_verified date) is a comfortable ask, not a 3-day scramble. */
 export const CPA_DEADLINES_STALENESS_WARNING_DAYS = 14;
 
+/** Mirror of scripts/validity_rule.py is_covered(): a board_confirmed_correspondence record whose Board-named
+ * period (basis_valid_through) has not ended and whose last_light_check is <= 90 days old is covered and not
+ * warned about. Anything else falls back to the 30-day verified_date clock. */
+export const VALIDITY_RULE_LIGHT_CHECK_DAYS = 90;
+export function isValidityRuleCovered(raw: Record<string, unknown>, now: Date): boolean {
+  if (raw.fee_basis !== "board_confirmed_correspondence") return false;
+  const iso = /^\d{4}-\d{2}-\d{2}$/;
+  const get = (k: string): number | null => {
+    const v = raw[k];
+    return typeof v === "string" && iso.test(v) && !Number.isNaN(Date.parse(v)) ? Date.parse(v) : null;
+  };
+  const corr = get("basis_correspondence_date"), thru = get("basis_valid_through"), light = get("last_light_check");
+  if (corr === null || thru === null || light === null) return false;
+  const today = Date.parse(now.toISOString().slice(0, 10));
+  return today <= thru && corr <= light && light <= today && (today - light) / 86_400_000 <= VALIDITY_RULE_LIGHT_CHECK_DAYS;
+}
+
 /** Rows whose 30-day staleness bar will trip within their dataset's own
  * warning window, sorted soonest-first, across all four gated datasets
  * combined -- one alert for the shared failure mode (batch-verification
@@ -2761,6 +2778,8 @@ export function gatedDatasetRowsNearingExpiry(now: Date): GatedDatasetRowNearing
     consider("reinstatement", raw.id, raw.state, raw.last_verified);
   }
   for (const raw of (renewalFeesDataForStaleness.records ?? []) as Record<string, unknown>[]) {
+    // Validity rule (scripts/validity_rule.py): official written confirmation of a fixed period is not on the 30-day clock.
+    if (isValidityRuleCovered(raw, now)) continue;
     consider("renewal_fees", raw.id, raw.state, raw.verified_date);
   }
   for (const raw of (cpaDataForDripCourse.records ?? []) as Record<string, unknown>[]) {

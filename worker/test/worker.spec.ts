@@ -26,6 +26,7 @@ import { withNonHolidayClock } from "./non-holiday-clock";
 import {
   CPA_DEADLINES_STALENESS_WARNING_DAYS,
   GATED_DATASET_STALENESS_THRESHOLD_DAYS,
+  isValidityRuleCovered,
   GATED_DATASET_STALENESS_WARNING_DAYS,
   MOBILITY_STALENESS_WARNING_DAYS,
   REMINDER_PASS_SILENT_DROP_REASONS,
@@ -5505,6 +5506,7 @@ function computeExpectedGatedDatasetNearing(now: Date): GatedDatasetRow[] {
     consider("reinstatement", raw.id, raw.state, raw.last_verified);
   }
   for (const raw of (renewalFeesDataForTest.records ?? []) as Record<string, unknown>[]) {
+    if (isValidityRuleCovered(raw, now)) continue; // validity rule: not on the 30-day clock
     consider("renewal_fees", raw.id, raw.state, raw.verified_date);
   }
   for (const raw of (cpaDeadlinesData.records ?? []) as Record<string, unknown>[]) {
@@ -8508,3 +8510,25 @@ describe("POST /firm/mobility/check-batch -- same gate, same engine, no target l
 // here -- removed 2026-08-10 along with the /check route's trial gate
 // itself (see the describe block above). check-batch's OWN trial mechanism
 // is untouched and covered there now too.
+
+describe("isValidityRuleCovered (validity rule, mirror of scripts/validity_rule.py)", () => {
+  const base = { fee_basis: "board_confirmed_correspondence", basis_correspondence_date: "2026-09-09", basis_valid_through: "2027-11-30", last_light_check: "2026-12-21" };
+  const at = (d: string) => new Date(`${d}T12:00:00Z`);
+  it("covers past the 30-day wall, until the period ends or the light check passes 90 days", async () => {
+    const { isValidityRuleCovered } = await import("../src/scheduler");
+    expect(isValidityRuleCovered(base, at("2026-12-28"))).toBe(true);
+    expect(isValidityRuleCovered(base, at("2027-03-21"))).toBe(true);   // 90d
+    expect(isValidityRuleCovered(base, at("2027-03-22"))).toBe(false);  // 91d
+    expect(isValidityRuleCovered({ ...base, last_light_check: "2027-11-29" }, at("2027-12-01"))).toBe(false); // period ended
+  });
+  it("does not cover anything missing a leg", async () => {
+    const { isValidityRuleCovered } = await import("../src/scheduler");
+    const now = at("2026-12-28");
+    expect(isValidityRuleCovered({ ...base, fee_basis: "codified" }, now)).toBe(false);
+    expect(isValidityRuleCovered({ ...base, last_light_check: undefined }, now)).toBe(false);
+    expect(isValidityRuleCovered({ ...base, basis_valid_through: undefined }, now)).toBe(false);
+    expect(isValidityRuleCovered({ ...base, last_light_check: "2026-09-01" }, now)).toBe(false);
+    expect(isValidityRuleCovered({ ...base, last_light_check: "2026-12-29" }, now)).toBe(false);
+    expect(isValidityRuleCovered({ ...base, last_light_check: "nope" }, now)).toBe(false);
+  });
+});
