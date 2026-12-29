@@ -4949,6 +4949,15 @@
     "window": 18,
     "pattern": "\\b((?:(?:seventeen|thirteen|fourteen|eighteen|nineteen|fifteen|sixteen|seventy|hundred|eleven|twelve|twenty|thirty|eighty|ninety|three|seven|eight|forty|fifty|sixty|zero|four|five|nine|one|two|six|ten)(?:[\\s-]+(?:and\\s+)?(?:seventeen|thirteen|fourteen|eighteen|nineteen|fifteen|sixteen|seventy|hundred|eleven|twelve|twenty|thirty|eighty|ninety|three|seven|eight|forty|fifty|sixty|zero|four|five|nine|one|two|six|ten))*)|\\d{1,3})\\b",
     "field": "penalty_ethics_hours"
+   },
+   {
+    "url": "https://www.tn.gov/commerce/regboards/accountancy/license/reinstatement-other-resources.html",
+    "alt_urls": [],
+    "method": "http",
+    "anchor": "must be earned in the",
+    "window": 60,
+    "pattern": null,
+    "expect_text": "twelve (12) months"
    }
   ]
  },
