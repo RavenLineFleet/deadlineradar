@@ -441,7 +441,7 @@
       "kind": "source_conflict",
       "effective_date": null,
       "status": "SOURCE_CONFLICT",
-      "needs_reverification": false,
+      "needs_reverification": true,
       "conflict_summary": "Oregon's compiled rule (OAR 801-010-0345(3)) requires out-of-state firm registration for a broader set of attest engagements (including SSARS reviews) than the statute (ORS 673.160) actually triggers, and the Board's own peer-review guidance page follows the narrower statutory reading rather than its own compiled rule.",
       "secondary_citation": "Oregon Board of Accountancy peer-review page (the Board's own guidance)",
       "additional_sources": [
