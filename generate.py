@@ -28192,7 +28192,7 @@ so both clocks work for you instead of quietly running past you.</p>
         # only the firm-annual cycle was actually board-confirmed.
         "slug": "tennessee-cpa-license-renewal-guide",
         "published": "2026-09-09",  # first-introduction commit date, from git history
-        "content_modified": "2026-11-06",  # SRC-177: cohort claim removed
+        "content_modified": "2027-01-01",  # SRC-366: reinstatement CPE window 12 months
         "title": "Tennessee CPA Renewal: Two Clocks on One Page, Confirmed by the Board",
         "seo_title": "Tennessee CPA Renewal: Two Clocks",
         "meta_description": (
@@ -28221,10 +28221,10 @@ so both clocks work for you instead of quietly running past you.</p>
 
 <h2>If a license fully expires: what reinstatement costs</h2>
 <p>Cross the 6-month delinquent window and a license is "deemed to have expired," which triggers full reinstatement rather than a simple late renewal. Tennessee sets this at a flat <strong>$250 reinstatement application fee</strong>, codified at 0020-01-.04(1)(g) — "Fee for application for reinstatement Two hundred and fifty dollars ($250.00)."</p>
-<p>The CPE side is steeper than a normal renewal: <strong>80 "penalty hours"</strong> in technical fields of study, including <strong>2 ethics hours</strong>, and all of it has to be earned in the <strong>6 months immediately preceding</strong> the reinstatement application — per 0020-05-.03(6). These hours are explicitly labeled penalty hours and can't be recycled toward your next normal renewal cycle's CPE; it's a dedicated 80-hour catch-up on top of whatever you'll owe going forward.</p>
+<p>The CPE side is steeper than a normal renewal: <strong>80 "penalty hours"</strong> in technical fields of study, including <strong>2 ethics hours</strong>, and all of it has to be earned in the <strong>12 months immediately preceding</strong> the reinstatement application, per 0020-05-.03(6) as amended effective December 24, 2026, which the Board's reinstatement page matches. These hours are explicitly labeled penalty hours and can't be recycled toward your next normal renewal cycle's CPE; it's a dedicated 80-hour catch-up on top of whatever you'll owe going forward.</p>
 <p><a href="../../tennessee-cpa-license-reinstatement/">Walk through the full Tennessee reinstatement math here</a>.</p>
 
-<p><strong>Bottom line</strong>: know which clock applies to you. Individual certificates and PA registrations renew every two years, for $110, so check your own license's expiration date; firm permits renew every single year on December 31 for $50, confirmed directly by the Board despite renewal-page wording that can read otherwise. Either way, budget 80 CPE hours per 2-year period (20 minimum each year, 2 of them a Tennessee-specific ethics course), and if a license does lapse past 6 months, plan on $250 plus 80 penalty hours earned in the 6 months before you reapply. <a href="../../tennessee/">Set a reminder for your own Tennessee deadline here</a> so you're never the one re-reading that renewal page trying to figure out which clock you're on.</p>
+<p><strong>Bottom line</strong>: know which clock applies to you. Individual certificates and PA registrations renew every two years, for $110, so check your own license's expiration date; firm permits renew every single year on December 31 for $50, confirmed directly by the Board despite renewal-page wording that can read otherwise. Either way, budget 80 CPE hours per 2-year period (20 minimum each year, 2 of them a Tennessee-specific ethics course), and if a license does lapse past 6 months, plan on $250 plus 80 penalty hours earned in the 12 months before you reapply. <a href="../../tennessee/">Set a reminder for your own Tennessee deadline here</a> so you're never the one re-reading that renewal page trying to figure out which clock you're on.</p>
 """,
     },
     {

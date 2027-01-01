@@ -3,15 +3,15 @@
   "approvals": [
     {
       "party": "auditlab",
-      "payload_sha256": "5bd03e925ee87dbf31f3e027cc31799b573974c7e346c5cff847e1ed22067df5",
-      "verdict_file": "auditlab_20261106_blog_APPROVED_tennessee-cpa-license-renewal-guide.md",
-      "sent": "2026-11-06 17:35 UTC"
+      "payload_sha256": "41b24b2aa4477faa2a7346e691c87e2c111e267025fc567b9326131bec1c0b2a",
+      "verdict_file": "_AAA_AuditLab_20270101_105444_blog_APPROVED_tennessee-cpa-license-renewal-guide_r3.md",
+      "sent": "2027-01-01 10:54 MST"
     },
     {
       "party": "orchestrator",
-      "payload_sha256": "5bd03e925ee87dbf31f3e027cc31799b573974c7e346c5cff847e1ed22067df5",
-      "verdict_file": "orchestrator_20261106_blog_APPROVED_tennessee-cpa-license-renewal-guide.md",
-      "sent": "2026-11-06 18:20 UTC"
+      "payload_sha256": "41b24b2aa4477faa2a7346e691c87e2c111e267025fc567b9326131bec1c0b2a",
+      "verdict_file": "_AAA_orchestrator_20270101_123103_blog_APPROVED_tennessee-cpa-license-renewal-guide_r3.md",
+      "sent": "2027-01-01 12:31 MST"
     }
   ]
 }
