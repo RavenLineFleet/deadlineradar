@@ -3889,7 +3889,8 @@ describe("deadlines.ts", () => {
 
     // After it elapses -- rolled forward by period_years (3), matching the
     // record's own computation block and generate.py's static-page fix.
-    const afterElapse = new Date("2026-09-01T00:00:00Z");
+    // CLK-1: board-local day (Denver) -- 12:00Z is 06:00 MDT on 09-01.
+    const afterElapse = new Date("2026-09-01T12:00:00Z");
     expect(
       computeSubscriberDeadline("colorado", { license_type_id: "co-firm" }, afterElapse)?.toISOString().slice(0, 10)
     ).toBe("2029-08-31");
@@ -4065,7 +4066,7 @@ describe("deadlines.ts", () => {
     // full 2yr cycle forward. Proves the fix didn't just shift the bug --
     // the boundary is now genuinely Dec 31, not June 30.
     expect(
-      computeSubscriberDeadline("florida", { license_type_id: "fl-individual", anchor_date: "2024-01-10" }, new Date("2027-01-01T00:00:00Z"))?.toISOString().slice(0, 10)
+      computeSubscriberDeadline("florida", { license_type_id: "fl-individual", anchor_date: "2024-01-10" }, new Date("2027-01-01T12:00:00Z"))?.toISOString().slice(0, 10)
     ).toBe("2028-12-31");
     expect(computeSubscriberDeadline("florida", { license_type_id: "fl-individual" }, asOf)).toBeNull();
     expect(computeSubscriberDeadline("florida", {}, asOf)).toBeNull();

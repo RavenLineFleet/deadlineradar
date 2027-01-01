@@ -942,3 +942,22 @@ describe("REGRESSION: verdict semantics", () => {
     expect(res.sourceUrl).toBeNull();
   });
 });
+
+describe("MOB-1/MOB-3: a past rule_changes_on does not claim 'rule changed' unless enacted", () => {
+  const settled = (over: Partial<MobilityRuleRow> = {}) =>
+    verifiedPermissiveRule({
+      rule_in_flux: true,
+      rule_changes_on: "2027-01-01",
+      forward_updated_for_change_on: "2027-01-01",
+      verified_date: "2027-01-02",
+      ...over,
+    });
+  const now = new Date("2027-01-05T12:00:00Z");
+  const text = (r: MobilityRuleRow) => JSON.stringify(evaluateMobility(input({ serviceType: "tax" }), r, now));
+  it("enacted=false (Indiana shape): no 'rule changed on' text", () => {
+    expect(text(settled({ mobility_rule_change_enacted: false }))).not.toMatch(/rule changed on/);
+  });
+  it("enacted unset keeps legacy behaviour (graded rows unchanged)", () => {
+    expect(text(settled())).toMatch(/rule changed on 2027-01-01/);
+  });
+});

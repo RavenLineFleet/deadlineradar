@@ -101,6 +101,8 @@ def test_date5_sees_every_tagged_record_on_its_rendered_page(monkeypatch):
             return cls(2029, 2, 5)  # 2027-01-01 regen: docs now render 2027/2028 dates; 2029-02-05 is past every rendered one (re-pin at next date roll)
 
     monkeypatch.setattr(gate, "date", _D)
+    # CLK-1: the gate's clock is generate.board_local_today; pin it to the same simulated day.
+    monkeypatch.setattr(g, "board_local_today", lambda slug, now=None: _D.today())
     errs = gate.check_self_rolling_dates_rendered_correctly(REPO, DATA)
     assert not [e for e in errs if "could not find" in e], errs
     flagged = {e.split("][")[2].split("]")[0].split("/")[1] for e in errs if "renders" in e}

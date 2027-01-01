@@ -20,6 +20,7 @@
  */
 
 import cpaData from "./cpa_deadlines.json";
+import boardTz from "./board_timezones.json";
 
 // STALE-12 (AuditLab, 2026-08-29): must equal generate.py's _STALE_DAYS --
 // the prior "generate.py:701" line-number comment had already rotted (line
@@ -78,6 +79,25 @@ function monthLastDay(year: number, month: number): number {
 
 function utcDate(year: number, month: number, day: number): Date {
   return new Date(Date.UTC(year, month - 1, day));
+}
+
+/**
+ * CLK-1 (ReviewLab 2027-01-01): a deadline day ends at 24:00 in the BOARD'S
+ * time zone, not at 00:00 UTC (= 17:00 MST the evening of the deadline day).
+ * Returns a Date at UTC midnight of the board-local calendar day of `asOf`,
+ * so every downstream `startOfUtcDay` / getUTC* read sees the board-local
+ * date. NOT idempotent: pass the real instant, localize exactly once.
+ * generate.py's board_local_today() reads the same board_timezones.json.
+ */
+export function boardLocalAsOf(stateSlug: string, asOf: Date): Date {
+  const zone = (boardTz.zones as Record<string, string>)[stateSlug];
+  // Unknown slug (never a real state: clk1-board-day.spec.ts asserts every
+  // state in cpa_deadlines.json is mapped) falls back to UTC rather than 500.
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: zone ?? "UTC", year: "numeric", month: "2-digit", day: "2-digit",
+  }).format(asOf);
+  const [y, m, d] = parts.split("-").map(Number);
+  return new Date(Date.UTC(y as number, (m as number) - 1, d as number));
 }
 
 /** Start of `asOf`'s own UTC calendar day. AuditLab DEADLINE-1: comparing a
@@ -428,8 +448,13 @@ function rollForwardRecurringDeadline(
  * should go through, so a future new read site can't reintroduce DATE-3
  * by reading the field directly again. */
 export function resolvedNextDeadlineComputed(r: CpaRecord, asOf: Date): string | null {
+  return resolvedOnBoardDay(r, boardLocalAsOf(r.state_slug, asOf));
+}
+
+/** Same, for an `asOf` ALREADY localized by boardLocalAsOf(). */
+function resolvedOnBoardDay(r: CpaRecord, localAsOf: Date): string | null {
   if (!r.next_deadline_computed) return null;
-  return rollForwardRecurringDeadline(r.next_deadline_computed, r.computation, asOf);
+  return rollForwardRecurringDeadline(r.next_deadline_computed, r.computation, localAsOf);
 }
 
 /**
@@ -441,10 +466,12 @@ export function resolvedNextDeadlineComputed(r: CpaRecord, asOf: Date): string |
 export function computeSubscriberDeadline(
   stateSlug: string,
   deadlineFields: DeadlineFields,
-  asOf: Date
+  realAsOf: Date
 ): Date | null {
   const stateRecords = DATA.records.filter((r) => r.state_slug === stateSlug);
   if (stateRecords.length === 0) return null;
+  // CLK-1: every day comparison below is on the board-local calendar day.
+  const asOf = boardLocalAsOf(stateSlug, realAsOf);
 
   if (stateSlug === "california" && deadlineFields.license_type_id === "ca-firm") {
     // SRC-239(c): firm permit, keyed to the month/year it was originally
@@ -497,7 +524,7 @@ export function computeSubscriberDeadline(
     if (licenseTypeId === "fl-firm") {
       const r = stateRecords.find((rec) => rec.id === "fl-firm" && rec.next_deadline_computed);
       if (!r) return null;
-      const resolved = resolvedNextDeadlineComputed(r, asOf);
+      const resolved = resolvedOnBoardDay(r, asOf);
       return resolved ? new Date(`${resolved}T00:00:00Z`) : null;
     }
     if (licenseTypeId === "fl-individual") {
@@ -598,14 +625,14 @@ export function computeSubscriberDeadline(
   if (licenseTypeId) {
     const r = stateRecords.find((rec) => rec.id === licenseTypeId && rec.next_deadline_computed);
     if (!r) return null;
-    const resolved = resolvedNextDeadlineComputed(r, asOf);
+    const resolved = resolvedOnBoardDay(r, asOf);
     return resolved ? new Date(`${resolved}T00:00:00Z`) : null;
   }
 
   // Single-record states (no license_type_id needed).
   const computed = stateRecords.filter((r) => r.next_deadline_computed);
   if (computed.length === 1 && computed[0]) {
-    const resolved = resolvedNextDeadlineComputed(computed[0], asOf);
+    const resolved = resolvedOnBoardDay(computed[0], asOf);
     return resolved ? new Date(`${resolved}T00:00:00Z`) : null;
   }
   return null;
@@ -631,7 +658,6 @@ export function computeSubscriberDeadline(
 export function nearestSimpleFixedCalendarDeadlines(
   asOf: Date
 ): { licenseTypeId: string; stateSlug: string; daysUntil: number }[] {
-  const today = startOfUtcDay(asOf);
   const seen = new Set<string>();
   const out: { licenseTypeId: string; stateSlug: string; daysUntil: number }[] = [];
   for (const r of DATA.records) {
@@ -647,6 +673,7 @@ export function nearestSimpleFixedCalendarDeadlines(
     seen.add(key);
     const d = computeSubscriberDeadline(r.state_slug, { license_type_id: r.id }, asOf);
     if (!d) continue;
+    const today = boardLocalAsOf(r.state_slug, asOf); // CLK-1: board-local day
     const daysUntil = Math.round((d.getTime() - today.getTime()) / 86400000);
     if (daysUntil <= 0) continue; // already elapsed data, not a candidate to hand a demo visitor
     out.push({ licenseTypeId: r.id, stateSlug: r.state_slug, daysUntil });

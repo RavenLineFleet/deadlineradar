@@ -348,6 +348,21 @@ def fmt_date_iso(d: date) -> str:
 # dated records still need a computation block added (a real per-record
 # research task: confirming each one's period_years) before they get the
 # same protection -- tracked as follow-up, not done here.
+_BOARD_TZ_PATH = pathlib.Path(__file__).parent / "worker" / "src" / "board_timezones.json"
+
+
+def board_local_today(state_slug: str, now: "datetime | None" = None) -> date:
+    """CLK-1 (ReviewLab 2027-01-01): the calendar day it is at the state's board
+    right now. A deadline day ends at 24:00 board-local, not 00:00 UTC (= 17:00
+    MST that evening). Mirrors worker/src/deadline.ts boardLocalAsOf(); both read
+    worker/src/board_timezones.json. `now` must be tz-aware (default: real now)."""
+    from zoneinfo import ZoneInfo
+    zones = json.loads(_BOARD_TZ_PATH.read_text(encoding="utf-8"))["zones"]
+    if now is None:
+        now = datetime.now(timezone.utc)
+    return now.astimezone(ZoneInfo(zones.get(state_slug, "UTC"))).date()  # unknown slug -> UTC, same as deadline.ts
+
+
 def _roll_forward_recurring_deadline(computed: str, computation: dict | None, real_today: date) -> str:
     if not computation or computation.get("type") != "fixed_calendar_recurring_no_anchor":
         return computed
@@ -29526,8 +29541,9 @@ def main() -> None:
     # affected records have no computation block yet and are unaffected).
     for r in records:
         if r.get("next_deadline_computed"):
+            # CLK-1: roll on the BOARD-local day, not the UTC day.
             r["next_deadline_computed"] = _roll_forward_recurring_deadline(
-                r["next_deadline_computed"], r.get("computation"), real_today
+                r["next_deadline_computed"], r.get("computation"), board_local_today(r["state_slug"])
             )
 
     # Sanity check: no record's computed deadline should be in the past,
@@ -29545,7 +29561,7 @@ def main() -> None:
         r["id"] for r in records
         if r.get("next_deadline_computed") and (
             date.fromisoformat(r["next_deadline_computed"]) < as_of
-            or date.fromisoformat(r["next_deadline_computed"]) < real_today
+            or date.fromisoformat(r["next_deadline_computed"]) < board_local_today(r["state_slug"])
         )
     ]
     if stale:

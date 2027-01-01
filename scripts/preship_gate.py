@@ -2570,8 +2570,9 @@ def check_deadline_currency(data_path: Path) -> list[str]:
     is caught in review instead of shipping live and unnoticed."""
     errors = []
     data = json.loads(data_path.read_text(encoding="utf-8"))
-    today = date.today().isoformat()
     for r in data["records"]:
+        # CLK-1: "today" is the BOARD-local day (generate.board_local_today), same as the build.
+        today = _generate_module(data_path).board_local_today(r["state_slug"]).isoformat()
         ndc = r.get("next_deadline_computed")
         # DATE-2 (2026-08-20): generate.py's _roll_forward_recurring_deadline()
         # now advances any computation.type == fixed_calendar_recurring_no_anchor
@@ -2729,8 +2730,8 @@ def check_self_rolling_dates_rendered_correctly(repo_root: Path, data_path: Path
             "not silently skipped"
         ]
 
-    today = date.today()
     for r in self_rolling:
+        today = generate_module.board_local_today(r.get("state_slug"))  # CLK-1
         computed = r.get("next_deadline_computed")
         computation = r.get("computation")
         cycle_desc = r.get("cycle_description")

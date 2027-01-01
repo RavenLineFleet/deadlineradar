@@ -218,6 +218,7 @@ export function normalizeRuleRow(raw: unknown): MobilityRuleRow | null {
     rule_expires_on: str(r.rule_expires_on),
     source_conflict: r.source_conflict === true,
     forward_updated_for_change_on: str(r.forward_updated_for_change_on),
+    mobility_rule_change_enacted: strictTriState(r.mobility_rule_change_enacted),
     home_state_substantially_equivalent: strictTriState(r.home_state_substantially_equivalent),
     home_state_substantially_equivalent_note: str(r.home_state_substantially_equivalent_note),
     // Roadmap #317 Phase 2 Part A. A malformed/non-array pathways value is
@@ -373,6 +374,17 @@ export interface MobilityRuleRow {
    * meant for one date silently cover a different one. null = no
    * deliberate forward-update has been recorded for this row. */
   forward_updated_for_change_on: string | null;
+
+  /**
+   * MOB-1/MOB-3 (ReviewLab 2027-01-01): does the `rule_changes_on` date change THE
+   * MOBILITY RULE ITSELF? `false` = it does not (the change is pending/not enacted,
+   * or it touches something adjacent, e.g. Indiana's 2027-01-01 licensure-pathway
+   * change, whose mobility statute IC 25-2.1-4-10 is unchanged since 2007), so a
+   * past date must never produce "This state's rule changed on <date>". `true`/null =
+   * the date is a real mobility-rule change (legacy behaviour; null stays unchanged
+   * for the 27 rows AuditLab has graded). Date passing alone never implies enactment.
+   */
+  mobility_rule_change_enacted?: boolean | null;
 
   /**
    * Roadmap #317 Phase 1 (2026-08-08). A HOME-state fact, independent of
@@ -823,6 +835,7 @@ function notVerified(rule: MobilityRuleRow | null, reason: string, summary: stri
  */
 function applyRecentChangeCaveat(finding: MobilityFinding, rule: MobilityRuleRow | null, now: Date): MobilityFinding {
   if (!rule || rule.rule_in_flux !== true || !fluxHasSettled(rule, now)) return finding;
+  if (rule.mobility_rule_change_enacted === false) return finding; // MOB-1/3: no "rule changed on" claim
   if (finding.verdict === "not_verified" || finding.verdict === "not_applicable") return finding;
   return {
     ...finding,
