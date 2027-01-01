@@ -27,6 +27,7 @@ assertion runs, because /nevada/ -- unlike nevada-cpa-license-reinstatement
        state alone -- see the test's own docstring)              -> clean, then ERROR
     8. GATE-42: a stray non-index.html page gains an unintended noindex -> ERROR (extra)
 """
+from datetime import date
 import hashlib
 import os
 import sys
@@ -90,6 +91,19 @@ def _html_files(docs_dir):
     (docs_dir.rglob("*.html")) rather than index.html alone, so these tests
     actually exercise non-index.html pages like 404.html."""
     return list(docs_dir.rglob("*.html"))
+
+
+@pytest.fixture(autouse=True)
+def _pin_today_before_year_end_target(monkeypatch):
+    """Fixtures model the pre-year-end-target world (/year-end-renewals/ still indexable). The gate
+    defaults `today` to the real clock, which flipped the expectation on 2027-01-01. Pin it."""
+    real = gate.check_noindex_set_matches_intent
+
+    def pinned(*a, **kw):
+        kw.setdefault("today", date(2026, 12, 1))
+        return real(*a, **kw)
+
+    monkeypatch.setattr(gate, "check_noindex_set_matches_intent", pinned)
 
 
 # --- 1. happy path ------------------------------------------------------------

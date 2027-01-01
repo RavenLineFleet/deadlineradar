@@ -89,7 +89,7 @@ def test_late_dates_are_not_rolled_into_the_deadline():
 
 
 def test_date5_sees_every_tagged_record_on_its_rendered_page(monkeypatch):
-    """Positive control: from 2027-02-05 the built docs/ pages (still showing the old year) must be
+    """Positive control: from a simulated date past every rendered deadline (2029-02-05) the built docs/ pages (still showing the old year) must be
     flagged for ALL 22 records, with a 'renders X but correct is Y' message -- never 'could not find'
     (al-all's <small> starts with its _DATE_SEMANTICS note, not its cycle_description)."""
     import datetime
@@ -98,7 +98,7 @@ def test_date5_sees_every_tagged_record_on_its_rendered_page(monkeypatch):
     class _D(datetime.date):
         @classmethod
         def today(cls):
-            return cls(2027, 2, 5)
+            return cls(2029, 2, 5)  # 2027-01-01 regen: docs now render 2027/2028 dates; 2029-02-05 is past every rendered one (re-pin at next date roll)
 
     monkeypatch.setattr(gate, "date", _D)
     errs = gate.check_self_rolling_dates_rendered_correctly(REPO, DATA)
