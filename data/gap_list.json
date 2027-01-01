@@ -329,7 +329,7 @@
       "state": "Tennessee",
       "state_slug": "tennessee",
       "field": "data_gap_note",
-      "note": "The CPE earning window for the 80 penalty hours is unresolved: Board page says 12 months, rule copy says 6. Official rules PDF not read.",
+      "note": "Read in the official chapter 0020-05 PDF (December 2026 revision, rule .03(6) amended effective December 24, 2026) and matched to the Board's reinstatement page on January 1, 2027. Other 0020-05-.03 provisions were also amended (carry-forward limits, first renewal after reinstatement); confirm your own situation with the Board.",
       "is_block_claim": false,
       "terminal_disclosure": false
     },
