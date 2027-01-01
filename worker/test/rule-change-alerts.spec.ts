@@ -6,7 +6,7 @@
  * "POST /firm/rule-change/notify" conventions.
  */
 import { env, SELF } from "cloudflare:test";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as store from "../src/store";
 import { runRuleChangeAlertPass } from "../src/scheduler";
 
@@ -139,6 +139,11 @@ describe("store.claimRuleChangeNotification() / unclaim", () => {
 });
 
 describe("runRuleChangeAlertPass() -- end to end", () => {
+  // 2027-01-01: the last ENACTED upcoming fixture event (Arizona, effective 2027-01-01) is no longer
+  // upcoming on the real clock, so pin ONLY Date to before it. No injection path exists in the pass.
+  beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-12-15T12:00:00Z")); });
+  afterEach(() => { vi.useRealTimers(); });
+
   it("sends exactly one alert to the firm admin for a real live event, and claims it", async () => {
     const { firmId, adminEmail } = await newFirmWithRosterLicense("e2e-basic", REAL_EVENT_STATE);
     let capturedTo = "";

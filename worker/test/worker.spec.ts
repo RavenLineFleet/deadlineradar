@@ -5372,7 +5372,7 @@ describe("mobilityRowsNearingExpiry / runMobilityStalenessAlertPass (AuditLab ST
 
   it("already-expired rows are EXCLUDED, not included -- that's the guard's own job, not this warning's", async () => {
     const { mobilityRowsNearingExpiry } = await import("../src/scheduler");
-    const nearing = mobilityRowsNearingExpiry(new Date("2027-06-01T00:00:00Z"));
+    const nearing = mobilityRowsNearingExpiry(new Date("2028-01-01T00:00:00Z"));
     expect(nearing).toEqual([]);
   });
 

@@ -229,6 +229,10 @@ describe("runComplianceNewsletterPass() -- cadence + content-safety gating", () 
   });
 
   it("sends the real digest to confirmed subscribers only, and records the sent event ids", async () => {
+    // 2027-01-01: no upcoming emailable event remains on the real clock; pin only Date (see rule-change-alerts.spec.ts).
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-15T12:00:00Z"));
+    try {
     const confirmedEmail = `newsletter-pass-confirmed-${Date.now()}@example.com`;
     const pendingEmail = `newsletter-pass-pending-${Date.now()}@example.com`;
     await postNewsletterSubscribe(confirmedEmail, "203.0.113.211");
@@ -255,6 +259,9 @@ describe("runComplianceNewsletterPass() -- cadence + content-safety gating", () 
     expect(state.last_sent_at).not.toBeNull();
     const included = JSON.parse(state.last_included_event_ids);
     expect(included.length).toBeGreaterThan(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("a send failure for every recipient does NOT advance newsletter_digest_state (retries the same content next pass)", async () => {
